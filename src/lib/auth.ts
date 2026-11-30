@@ -4,7 +4,8 @@ import type { JWT } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
 import prisma from "@/lib/prisma";
 import { dummyPasswordVerify, verifyPassword } from "@/lib/password";
-import { loginBodySchema } from "@/lib/validators/auth";
+import { clientIp, loginByEmail, loginByIp } from "@/lib/rate-limit";
+import { RATE_LIMITED_ERROR, loginBodySchema } from "@/lib/validators/auth";
 
 const THIRTY_DAYS = 30 * 24 * 60 * 60;
 const ONE_DAY = 24 * 60 * 60;
@@ -41,7 +42,7 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
         rememberMe: { label: "Remember me", type: "text" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         const parsed = loginBodySchema.safeParse({
           email: credentials?.email,
           password: credentials?.password,
@@ -55,6 +56,12 @@ export const authOptions: NextAuthOptions = {
         }
 
         const { email, password, rememberMe } = parsed.data;
+        const emailKey = email.toLowerCase();
+
+        // Throwing surfaces the message as `error` on the client's signIn result.
+        if (!loginByIp.hit(clientIp(req?.headers)) || !loginByEmail.hit(emailKey)) {
+          throw new Error(RATE_LIMITED_ERROR);
+        }
 
         const user = await prisma.user.findUnique({
           where: { email },
@@ -70,6 +77,7 @@ export const authOptions: NextAuthOptions = {
         if (!valid) {
           return null;
         }
+        loginByEmail.reset(emailKey);
 
         return {
           id: user.id,
@@ -93,6 +101,10 @@ export const authOptions: NextAuthOptions = {
         const maxAge = rememberMe ? THIRTY_DAYS : ONE_DAY;
         const sessionToken = createSessionToken();
 
+        // Logins are the only writers of session rows, so prune this user's expired ones here.
+        await prisma.session.deleteMany({
+          where: { userId: user.id, expires: { lte: new Date() } },
+        });
         await prisma.session.create({
           data: {
             sessionToken,
@@ -160,10 +172,6 @@ export const authOptions: NextAuthOptions = {
   },
   secret: process.env.NEXTAUTH_SECRET,
 };
-
-export function getSessionMaxAge(rememberMe: boolean): number {
-  return rememberMe ? THIRTY_DAYS : ONE_DAY;
-}
 
 export function isAuthenticatedSession(
   session: Session | null,

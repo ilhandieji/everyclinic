@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { safeCallbackUrl } from "@/lib/validators/auth";
+import { RATE_LIMITED_ERROR, safeCallbackUrl } from "@/lib/validators/auth";
 
 export type AuthCardMode = "login" | "register";
 
@@ -74,7 +74,11 @@ export function AuthCard({
       });
 
       if (result?.error) {
-        setError("ایمیل یا رمز عبور نادرست است.");
+        setError(
+          result.error === RATE_LIMITED_ERROR
+            ? "تعداد تلاش‌ها زیاد است. چند دقیقه بعد دوباره تلاش کنید."
+            : "ایمیل یا رمز عبور نادرست است.",
+        );
         return;
       }
 

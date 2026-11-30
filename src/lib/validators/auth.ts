@@ -75,3 +75,6 @@ export function safeCallbackUrl(url: string | null | undefined): string {
   }
   return url;
 }
+
+/** `signIn` error code when login attempts are throttled. */
+export const RATE_LIMITED_ERROR = "RateLimited";

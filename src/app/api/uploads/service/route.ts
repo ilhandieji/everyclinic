@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { currentPhysician } from "@/lib/access";
 import prisma from "@/lib/prisma";
 import { removeImage } from "@/lib/storage";
-import { bodyTooLarge, bytesFromFile, storeUpload } from "@/lib/uploads";
+import { bytesFromFile, readUploadForm, storeUpload } from "@/lib/uploads";
 
 export async function POST(request: Request) {
   await connection();
@@ -13,17 +13,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "اجازه این کار را ندارید." }, { status: 403 });
   }
 
-  const tooLarge = bodyTooLarge(request);
-  if (tooLarge) {
-    return tooLarge;
+  const upload = await readUploadForm(request);
+  if (!upload.ok) {
+    return upload.response;
   }
-
-  let form: FormData;
-  try {
-    form = await request.formData();
-  } catch {
-    return NextResponse.json({ error: "فایل دریافت نشد." }, { status: 400 });
-  }
+  const form = upload.form;
 
   const serviceId = form.get("serviceId");
   if (typeof serviceId !== "string" || serviceId.length === 0 || serviceId.length > 64) {

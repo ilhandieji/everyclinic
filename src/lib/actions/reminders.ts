@@ -111,15 +111,20 @@ export async function updateFollowUpReminderStatus(
   if (!reminder || !scoped || scoped.physician.id !== reminder.physicianProfileId) {
     return { ok: false, error: "اجازه این کار را ندارید." };
   }
+  const stale = { ok: false as const, error: "این یادآوری دیگر قابل تغییر نیست." };
   if (reminder.status !== "pending") {
-    return { ok: false, error: "این یادآوری دیگر قابل تغییر نیست." };
+    return stale;
   }
 
   try {
-    await prisma.followUpReminder.update({
-      where: { id },
+    // Conditional update so two concurrent requests cannot both leave "pending".
+    const { count } = await prisma.followUpReminder.updateMany({
+      where: { id, status: "pending" },
       data: { status: parsed.data },
     });
+    if (count === 0) {
+      return stale;
+    }
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       console.error("follow-up reminder status failed");

@@ -174,17 +174,22 @@ export async function removeServiceImage(
     return { ok: true };
   }
 
-  await prisma.medicalService.update({
-    where: { id: owned.service.id },
-    data: { imageKey: null },
-  });
+  try {
+    await prisma.medicalService.update({
+      where: { id: owned.service.id },
+      data: { imageKey: null },
+    });
 
-  const [services, photos] = await Promise.all([
-    prisma.medicalService.count({ where: { imageKey: key } }),
-    prisma.physicianProfile.count({ where: { photoKey: key } }),
-  ]);
-  if (services + photos === 0) {
-    await removeImage(key);
+    const [services, photos] = await Promise.all([
+      prisma.medicalService.count({ where: { imageKey: key } }),
+      prisma.physicianProfile.count({ where: { photoKey: key } }),
+    ]);
+    if (services + photos === 0) {
+      await removeImage(key);
+    }
+  } catch {
+    console.error("service image remove failed");
+    return { ok: false, error: "حذف تصویر انجام نشد." };
   }
 
   revalidateServices(owned.service.id);

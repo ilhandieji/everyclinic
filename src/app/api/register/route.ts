@@ -2,9 +2,17 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { hashPassword } from "@/lib/password";
+import { clientIp, registerByIp } from "@/lib/rate-limit";
 import { registerBodySchema } from "@/lib/validators/auth";
 
 export async function POST(request: Request) {
+  if (!registerByIp.hit(clientIp(request.headers))) {
+    return NextResponse.json(
+      { error: "تعداد تلاش‌ها زیاد است. کمی بعد دوباره تلاش کنید." },
+      { status: 429 },
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();

@@ -1,6 +1,6 @@
 # Architecture
 
-This is the directory map for the current physician site. Product decisions stay in [docs/ai/domain-model.md](ai/domain-model.md). Constraints for new code stay in [.cursor/rules/architecture.mdc](../.cursor/rules/architecture.mdc).
+This is the directory map for the current physician site. Product decisions stay in [docs/ai/domain-model.md](ai/domain-model.md). Constraints for new code stay in [CLAUDE.md](../CLAUDE.md) (section ۴).
 
 ## Tree
 

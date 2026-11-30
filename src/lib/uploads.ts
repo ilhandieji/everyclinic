@@ -1,19 +1,46 @@
 import { NextResponse } from "next/server";
+import { readStreamWithin } from "@/lib/limited-body";
 import {
   MAX_IMAGE_BYTES,
   MAX_UPLOAD_BODY_BYTES,
   writeImage,
 } from "@/lib/storage";
 
-export function bodyTooLarge(request: Request): NextResponse | null {
+const TOO_LARGE = "حجم فایل بیش از حد مجاز است.";
+
+/** Parses multipart form data without buffering more than `MAX_UPLOAD_BODY_BYTES`. */
+export async function readUploadForm(request: Request): Promise<
+  | { ok: true; form: FormData }
+  | { ok: false; response: NextResponse }
+> {
+  const tooLarge = () => ({
+    ok: false as const,
+    response: NextResponse.json({ error: TOO_LARGE }, { status: 413 }),
+  });
+
   const declared = Number(request.headers.get("content-length") ?? "");
   if (Number.isFinite(declared) && declared > MAX_UPLOAD_BODY_BYTES) {
-    return NextResponse.json(
-      { error: "حجم فایل بیش از حد مجاز است." },
-      { status: 413 },
-    );
+    return tooLarge();
   }
-  return null;
+
+  const body = await readStreamWithin(request.body, MAX_UPLOAD_BODY_BYTES);
+  if (!body) {
+    return tooLarge();
+  }
+
+  try {
+    const form = await new Request(request.url, {
+      method: "POST",
+      headers: { "content-type": request.headers.get("content-type") ?? "" },
+      body,
+    }).formData();
+    return { ok: true, form };
+  } catch {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "فایل دریافت نشد." }, { status: 400 }),
+    };
+  }
 }
 
 export async function bytesFromFile(file: FormDataEntryValue | null): Promise<

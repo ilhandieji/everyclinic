@@ -23,6 +23,8 @@ export async function GET(
   });
 
   let allowed = physician?.photoKey === key;
+  // Only an unpublished service image is per-user; everything else is public.
+  let isPublic = allowed;
   if (!allowed) {
     const service = await prisma.medicalService.findFirst({
       where: { imageKey: key },
@@ -33,6 +35,7 @@ export async function GET(
     }
     if (service.published) {
       allowed = true;
+      isPublic = true;
     } else if (physician && service.physicianProfileId === physician.id) {
       const session = await getServerSession(authOptions);
       allowed =
@@ -55,7 +58,9 @@ export async function GET(
       headers: {
         "Content-Type": type,
         "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "private, max-age=3600",
+        "Cache-Control": isPublic
+          ? "public, max-age=3600"
+          : "private, no-store",
         "Content-Disposition": "inline",
       },
     });

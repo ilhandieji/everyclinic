@@ -1,15 +1,3 @@
-<!-- intent-skills:start -->
-## Skill Loading
-
-Use the repository’s installed Intent. If it is unavailable, report the missing dependency instead of downloading a replacement.
-Before editing files for a substantial task:
-- Run `pnpm exec intent list` from the workspace root to see available local skills.
-- If a listed skill matches the task, run `pnpm exec intent load <package>#<skill>` before changing files.
-- Use the loaded `SKILL.md` guidance while making the change.
-- Monorepos: when working across packages, run the skill check from the workspace root and prefer the local skill for the package being changed.
-- Multiple matches: prefer the most specific local skill for the package or concern you are changing; load additional skills only when the task spans multiple packages or concerns.
-<!-- intent-skills:end -->
-
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
@@ -22,4 +10,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Product domain
 
-This repository is a Persian-first doctor–patient platform. Ecommerce catalog assumptions are obsolete. Read [docs/ai/domain-model.md](docs/ai/domain-model.md) and [.cursor/rules/medical-domain.mdc](.cursor/rules/medical-domain.mdc) before domain work. Do not edit the Intent or Next.js managed blocks above.
+This repository is a Persian-first doctor–patient platform. Ecommerce catalog assumptions are obsolete. Project rules live in [CLAUDE.md](CLAUDE.md); the domain model is [docs/ai/domain-model.md](docs/ai/domain-model.md). Do not edit the Next.js managed block above.
