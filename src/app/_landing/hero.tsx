@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, CalendarHeart, LayoutDashboard } from "lucide-react";
 import { HeroIllustration } from "@/branding/hero-illustration";
@@ -94,7 +95,22 @@ export function HeroSection({ data }: { data: LandingData }) {
 
         <div className="relative mx-auto w-full max-w-[26rem] lg:col-span-5 lg:max-w-none">
           <div className="relative aspect-[4/5] w-full overflow-hidden arch border-[6px] border-b-0 border-card shadow-glow ring-1 ring-tile/15">
-            <HeroIllustration />
+            {profile.photoKey ? (
+              <>
+                <Image
+                  src={`/media/${profile.photoKey}`}
+                  alt={profile.name ? `تصویر ${profile.name}` : "تصویر پزشک"}
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 30rem, 90vw"
+                  className="object-cover object-top"
+                  unoptimized
+                />
+                <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-tile-deep/35 to-transparent" />
+              </>
+            ) : (
+              <HeroIllustration />
+            )}
             <div className="absolute inset-x-0 top-[11%] flex justify-center px-[14%]">
               <TodayBadge reception={data.reception} />
             </div>

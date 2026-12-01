@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CalendarCheck2, MessageCircleHeart, ShieldCheck } from "lucide-react";
-import { HeroIllustration } from "@/branding/hero-illustration";
+import Image from "next/image";
+import { specialty } from "@/branding/specialty";
 import { TilePattern } from "@/branding/tile-star";
 import { loadSiteSettings } from "@/lib/site-settings";
 
@@ -22,8 +23,14 @@ export async function AuthScreen({ children }: { children: ReactNode }) {
           <p className="text-title">{settings.clinicName}</p>
           {settings.tagline ? <p className="text-lg text-clay-foreground/80">{settings.tagline}</p> : null}
         </div>
-        <div className="relative mx-auto aspect-[4/5] w-full max-w-xs overflow-hidden arch border-[6px] border-b-0 border-clay-foreground/15">
-          <HeroIllustration />
+        <div className="relative mx-auto aspect-[4/5] w-full max-w-xs overflow-hidden arch border-[6px] border-b-0 border-clay-foreground/15 shadow-lift">
+          <Image
+            src={specialty.clinicPhotos.auth.src}
+            alt={specialty.clinicPhotos.auth.alt}
+            fill
+            sizes="20rem"
+            className="object-cover"
+          />
         </div>
         <ul className="flex flex-col gap-4">
           {REASONS.map(({ icon: Icon, text }) => (

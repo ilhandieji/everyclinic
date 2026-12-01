@@ -11,6 +11,12 @@ export const specialty = {
   heroSubtitle:
     "ویزیت بزرگسال برای خواب، خلق، تمرکز و نشانه‌های عصبی. زمان مراجعه را آنلاین انتخاب کنید؛ هماهنگی نهایی با مطب است.",
   aboutTitle: "دربارهٔ پزشک",
+  /** Sample clinic photos (AI-generated, fictional); swap for the real clinic on delivery. */
+  clinicPhotos: {
+    about: { src: "/branding/clinic-waiting-room.webp", alt: "فضای انتظار مطب" },
+    auth: { src: "/branding/clinic-reception.webp", alt: "پذیرش مطب" },
+    fallback: { src: "/branding/clinic-consult-room.webp", alt: "اتاق گفت‌وگوی مطب" },
+  },
   yearsOfExperience: 12,
   city: "تهران",
   address: "نشانی نمونه: خیابان ولیعصر، کوچهٔ نمونه، پلاک ۱۰، طبقهٔ دوم",

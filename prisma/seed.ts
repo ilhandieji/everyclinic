@@ -2,7 +2,10 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/app/generated/prisma/client";
 import { specialty } from "../src/branding/specialty";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { hashPassword } from "../src/lib/password";
+import { removeImage, writeImage } from "../src/lib/storage";
 import { addCivilDays, civilToUtcDate, saturdayWeekIndex, tehranCivilDate } from "../src/lib/tehran";
 import { defaultLandingSections } from "../src/lib/validators/site-settings";
 
@@ -214,6 +217,49 @@ async function seedBookingWindows(prisma: SeedClient, physicianProfileId: string
   }
 }
 
+/**
+ * Sample photos (AI-generated, fictional) so the demo site looks lived-in.
+ * The doctor replaces them from the panel; old files are removed when unused.
+ */
+const SEED_PHOTOS_DIR = path.resolve(process.cwd(), "prisma/seed-assets");
+const SERVICE_PHOTOS: Record<string, string> = {
+  "ویزیت روانپزشکی": "consult-room.webp",
+  "ویزیت مغز و اعصاب": "neurology-desk.webp",
+  "جلسه پیگیری": "followup-tablet.webp",
+};
+
+async function storeSeedPhoto(file: string) {
+  return writeImage(await readFile(path.join(SEED_PHOTOS_DIR, file)));
+}
+
+async function dropIfUnused(prisma: SeedClient, key: string | null) {
+  if (!key) return;
+  const [services, photos] = await Promise.all([
+    prisma.medicalService.count({ where: { imageKey: key } }),
+    prisma.physicianProfile.count({ where: { photoKey: key } }),
+  ]);
+  if (services + photos === 0) await removeImage(key);
+}
+
+async function seedPhotos(prisma: SeedClient, physicianProfileId: string, serviceIds: Map<string, string>) {
+  const profile = await prisma.physicianProfile.findUniqueOrThrow({
+    where: { id: physicianProfileId },
+    select: { photoKey: true },
+  });
+  const photoKey = await storeSeedPhoto("doctor-portrait.webp");
+  await prisma.physicianProfile.update({ where: { id: physicianProfileId }, data: { photoKey } });
+  await dropIfUnused(prisma, profile.photoKey);
+
+  for (const [title, file] of Object.entries(SERVICE_PHOTOS)) {
+    const id = serviceIds.get(title);
+    if (!id) continue;
+    const before = await prisma.medicalService.findUniqueOrThrow({ where: { id }, select: { imageKey: true } });
+    const imageKey = await storeSeedPhoto(file);
+    await prisma.medicalService.update({ where: { id }, data: { imageKey } });
+    await dropIfUnused(prisma, before.imageKey);
+  }
+}
+
 async function main() {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
@@ -321,6 +367,7 @@ async function main() {
     }
 
     await seedSiteContent(prisma);
+    await seedPhotos(prisma, physician.id, serviceIds);
     await seedBookingWindows(prisma, physician.id);
 
     const demoUserIds = [physicianUser.id, owner.id];

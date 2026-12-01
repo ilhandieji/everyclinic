@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { specialty } from "@/branding/specialty";
 import { TileStar } from "@/branding/tile-star";
 import { siteShellClass } from "@/components/layout/site-shell";
 import { ArchReveal } from "@/components/motion/arch-reveal";
@@ -16,7 +17,8 @@ function paragraphs(text: string | null): string[] {
 export function AboutSection({ data }: { data: LandingData }) {
   const { settings, profile, content } = data;
   const body = paragraphs(settings.about ?? profile.bio);
-  const photo = profile.photoKey ? `/media/${profile.photoKey}` : "/clinic-room.webp";
+  // The hero carries the doctor's portrait; this frame shows the clinic itself.
+  const clinic = specialty.clinicPhotos.about;
 
   return (
     <section id="about" aria-labelledby="about-title" className="scroll-mt-24 pt-14 pb-24 lg:pt-20 lg:pb-32">
@@ -24,18 +26,15 @@ export function AboutSection({ data }: { data: LandingData }) {
         <div className="lg:sticky lg:top-28 lg:col-span-5">
           <ArchReveal className="relative aspect-[4/5] overflow-hidden arch bg-muted shadow-lift">
             <Image
-              src={photo}
-              alt={profile.photoKey ? `تصویر ${profile.name}` : "فضای مطب"}
+              src={clinic.src}
+              alt={clinic.alt}
               fill
               sizes="(min-width: 1024px) 32rem, 90vw"
               loading="lazy"
               className="object-cover"
-              unoptimized={Boolean(profile.photoKey)}
             />
           </ArchReveal>
-          <p className="mt-4 text-center text-sm text-muted-foreground">
-            {profile.photoKey ? profile.name : "تصویر نمونهٔ فضای مطب"}
-          </p>
+          <p className="mt-4 text-center text-sm text-muted-foreground">{clinic.alt}</p>
         </div>
 
         <div className="flex flex-col gap-8 lg:col-span-7 lg:pt-10">
