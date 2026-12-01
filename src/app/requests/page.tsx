@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { EmptyState } from "@/components/layout/empty-state";
+import { AccountTabs } from "@/components/layout/account-tabs";
 import { PageHeader } from "@/components/layout/page-header";
 import { SiteLoading, SiteShell } from "@/components/layout/site-shell";
 import { CancelRequestForm } from "@/components/site/cancel-request-form";
@@ -46,8 +47,9 @@ async function MyRequests() {
 
   return (
     <SiteShell className="flex flex-col gap-6">
+      <AccountTabs active="requests" />
       <PageHeader
-        title="درخواست‌های من"
+        title="نوبت‌ها و درخواست‌ها"
         lede="وضعیت درخواست‌های رزرو خدمت را اینجا ببینید."
       />
 

@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { Prisma } from "@/app/generated/prisma/client";
-import { currentPhysician } from "@/lib/access";
+import { createAction } from "@/lib/action/create-action";
+import { assertPhysician } from "@/lib/access";
 import { civilRange, windowsOverlap } from "@/lib/booking-windows";
+import { ConflictError, NotFoundError, parseInput, ValidationError } from "@/lib/errors";
 import prisma from "@/lib/prisma";
-import type { ActionState } from "@/lib/actions/state";
 import { civilToUtcDate } from "@/lib/tehran";
 import {
   addBookingWindowSchema,
@@ -21,225 +21,131 @@ function revalidateSchedule() {
   revalidatePath("/services");
 }
 
-async function requirePhysician() {
-  return currentPhysician();
+function utcDateOrThrow(civil: string, message = "تاریخ نامعتبر است."): Date {
+  const date = civilToUtcDate(civil);
+  if (!date) {
+    throw new ValidationError(message);
+  }
+  return date;
 }
 
-export async function addBookingWindow(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const physician = await requirePhysician();
-  if (!physician) {
-    return { ok: false, error: "اجازه این کار را ندارید." };
-  }
-  const parsed = addBookingWindowSchema.safeParse({
-    date: formData.get("date"),
-    startTime: formData.get("startTime"),
-    endTime: formData.get("endTime"),
-  });
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "اطلاعات نامعتبر است.",
-    };
-  }
-  const date = civilToUtcDate(parsed.data.date);
-  if (!date) {
-    return { ok: false, error: "تاریخ نامعتبر است." };
-  }
+export const addBookingWindow = createAction({
+  name: "schedule.addWindow",
+  failure: "بازه ثبت نشد.",
+  prismaMessages: { P2002: "این بازه از قبل ثبت شده است." },
+  handler: async (formData) => {
+    const physician = await assertPhysician();
+    const data = parseInput(addBookingWindowSchema, {
+      date: formData.get("date"),
+      startTime: formData.get("startTime"),
+      endTime: formData.get("endTime"),
+    });
+    const date = utcDateOrThrow(data.date);
+    const next = { startTime: data.startTime, endTime: data.endTime };
 
-  try {
     await prisma.$transaction(async (tx) => {
       const day = await tx.bookingDay.upsert({
         where: {
-          physicianProfileId_date: {
-            physicianProfileId: physician.id,
-            date,
-          },
+          physicianProfileId_date: { physicianProfileId: physician.id, date },
         },
-        create: {
-          physicianProfileId: physician.id,
-          date,
-        },
+        create: { physicianProfileId: physician.id, date },
         update: {},
         select: {
           id: true,
           windows: { select: { startTime: true, endTime: true } },
         },
       });
-      const next = {
-        startTime: parsed.data.startTime,
-        endTime: parsed.data.endTime,
-      };
       if (day.windows.some((existing) => windowsOverlap(existing, next))) {
-        throw new Error("overlap");
+        throw new ConflictError("این بازه با بازهٔ دیگری در همین روز هم‌پوشانی دارد.");
       }
       await tx.bookingWindow.create({
-        data: {
-          bookingDayId: day.id,
-          startTime: next.startTime,
-          endTime: next.endTime,
-        },
+        data: { bookingDayId: day.id, ...next },
       });
     });
-  } catch (error) {
-    if (error instanceof Error && error.message === "overlap") {
-      return { ok: false, error: "این بازه با بازهٔ دیگری در همین روز هم‌پوشانی دارد." };
-    }
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      return { ok: false, error: "این بازه از قبل ثبت شده است." };
-    }
-    console.error("add booking window failed");
-    return { ok: false, error: "بازه ثبت نشد." };
-  }
 
-  revalidateSchedule();
-  return { ok: true };
-}
+    revalidateSchedule();
+  },
+});
 
-export async function setBookingDayClosed(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const physician = await requirePhysician();
-  if (!physician) {
-    return { ok: false, error: "اجازه این کار را ندارید." };
-  }
-  const closedRaw = formData.get("closed");
-  const parsed = bookingDayClosedSchema.safeParse({
-    date: formData.get("date"),
-    closed: closedRaw === "true" || closedRaw === "on",
-  });
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "اطلاعات نامعتبر است.",
-    };
-  }
-  const date = civilToUtcDate(parsed.data.date);
-  if (!date) {
-    return { ok: false, error: "تاریخ نامعتبر است." };
-  }
+export const setBookingDayClosed = createAction({
+  name: "schedule.setDayClosed",
+  failure: "وضعیت روز ثبت نشد.",
+  handler: async (formData) => {
+    const physician = await assertPhysician();
+    const closedRaw = formData.get("closed");
+    const data = parseInput(bookingDayClosedSchema, {
+      date: formData.get("date"),
+      closed: closedRaw === "true" || closedRaw === "on",
+    });
+    const date = utcDateOrThrow(data.date);
 
-  try {
     await prisma.bookingDay.upsert({
       where: {
-        physicianProfileId_date: {
-          physicianProfileId: physician.id,
-          date,
-        },
+        physicianProfileId_date: { physicianProfileId: physician.id, date },
       },
-      create: {
-        physicianProfileId: physician.id,
-        date,
-        closed: parsed.data.closed,
-      },
-      update: { closed: parsed.data.closed },
+      create: { physicianProfileId: physician.id, date, closed: data.closed },
+      update: { closed: data.closed },
     });
-  } catch {
-    console.error("set booking day closed failed");
-    return { ok: false, error: "وضعیت روز ثبت نشد." };
-  }
 
-  revalidateSchedule();
-  return { ok: true };
-}
+    revalidateSchedule();
+  },
+});
 
-export async function removeBookingWindow(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const physician = await requirePhysician();
-  if (!physician) {
-    return { ok: false, error: "اجازه این کار را ندارید." };
-  }
-  const parsed = bookingWindowIdSchema.safeParse({ id: formData.get("id") });
-  if (!parsed.success) {
-    return { ok: false, error: "بازه نامعتبر است." };
-  }
+export const removeBookingWindow = createAction({
+  name: "schedule.removeWindow",
+  failure: "بازه حذف نشد.",
+  handler: async (formData) => {
+    const physician = await assertPhysician();
+    const { id } = parseInput(bookingWindowIdSchema, { id: formData.get("id") }, "بازه نامعتبر است.");
 
-  try {
     const window = await prisma.bookingWindow.findFirst({
-      where: {
-        id: parsed.data.id,
-        day: { physicianProfileId: physician.id },
-      },
+      where: { id, day: { physicianProfileId: physician.id } },
       select: { id: true, request: { select: { id: true } } },
     });
     if (!window) {
-      return { ok: false, error: "بازه پیدا نشد." };
+      throw new NotFoundError("بازه پیدا نشد.");
     }
     if (window.request) {
-      return { ok: false, error: "این بازه رزرو شده و قابل حذف نیست." };
+      throw new ConflictError("این بازه رزرو شده و قابل حذف نیست.");
     }
     await prisma.bookingWindow.delete({ where: { id: window.id } });
-  } catch {
-    console.error("remove booking window failed");
-    return { ok: false, error: "بازه حذف نشد." };
-  }
 
-  revalidateSchedule();
-  return { ok: true };
-}
+    revalidateSchedule();
+  },
+});
 
-export async function copyBookingWindows(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const physician = await requirePhysician();
-  if (!physician) {
-    return { ok: false, error: "اجازه این کار را ندارید." };
-  }
-  const parsed = copyBookingWindowsSchema.safeParse({
-    sourceDate: formData.get("sourceDate"),
-    startDate: formData.get("startDate"),
-    endDate: formData.get("endDate"),
-  });
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "اطلاعات نامعتبر است.",
-    };
-  }
-  const sourceDate = civilToUtcDate(parsed.data.sourceDate);
-  if (!sourceDate) {
-    return { ok: false, error: "تاریخ این روز نامعتبر است." };
-  }
+export const copyBookingWindows = createAction({
+  name: "schedule.copyWindows",
+  failure: "کپی بازه‌ها انجام نشد.",
+  handler: async (formData) => {
+    const physician = await assertPhysician();
+    const data = parseInput(copyBookingWindowsSchema, {
+      sourceDate: formData.get("sourceDate"),
+      startDate: formData.get("startDate"),
+      endDate: formData.get("endDate"),
+    });
+    const sourceDate = utcDateOrThrow(data.sourceDate, "تاریخ این روز نامعتبر است.");
 
-  try {
     await prisma.$transaction(async (tx) => {
       const source = await tx.bookingDay.findUnique({
         where: {
-          physicianProfileId_date: {
-            physicianProfileId: physician.id,
-            date: sourceDate,
-          },
+          physicianProfileId_date: { physicianProfileId: physician.id, date: sourceDate },
         },
-        select: {
-          windows: { select: { startTime: true, endTime: true } },
-        },
+        select: { windows: { select: { startTime: true, endTime: true } } },
       });
       if (!source || source.windows.length === 0) {
-        throw new Error("empty-source");
+        throw new ConflictError("برای این روز هنوز ساعتی ثبت نشده است.");
       }
-      const template = source.windows;
-      for (const civil of civilRange(parsed.data.startDate, parsed.data.endDate)) {
+      for (const civil of civilRange(data.startDate, data.endDate)) {
         const date = civilToUtcDate(civil);
         if (!date) {
           continue;
         }
         const day = await tx.bookingDay.upsert({
           where: {
-            physicianProfileId_date: {
-              physicianProfileId: physician.id,
-              date,
-            },
+            physicianProfileId_date: { physicianProfileId: physician.id, date },
           },
-          create: {
-            physicianProfileId: physician.id,
-            date,
-          },
+          create: { physicianProfileId: physician.id, date },
           update: {},
           select: {
             id: true,
@@ -253,37 +159,24 @@ export async function copyBookingWindows(
             },
           },
         });
+        // Reserved windows stay; free ones are replaced by the template.
         const reserved = day.windows.filter((window) => window.request !== null);
         for (const window of day.windows) {
           if (!window.request) {
             await tx.bookingWindow.delete({ where: { id: window.id } });
           }
         }
-        for (const next of template) {
-          const clashesReserved = reserved.some((existing) =>
-            windowsOverlap(existing, next),
-          );
-          if (clashesReserved) {
+        for (const next of source.windows) {
+          if (reserved.some((existing) => windowsOverlap(existing, next))) {
             continue;
           }
           await tx.bookingWindow.create({
-            data: {
-              bookingDayId: day.id,
-              startTime: next.startTime,
-              endTime: next.endTime,
-            },
+            data: { bookingDayId: day.id, startTime: next.startTime, endTime: next.endTime },
           });
         }
       }
     });
-  } catch (error) {
-    if (error instanceof Error && error.message === "empty-source") {
-      return { ok: false, error: "برای این روز هنوز ساعتی ثبت نشده است." };
-    }
-    console.error("copy booking windows failed");
-    return { ok: false, error: "کپی بازه‌ها انجام نشد." };
-  }
 
-  revalidateSchedule();
-  return { ok: true };
-}
+    revalidateSchedule();
+  },
+});

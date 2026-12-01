@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { SiteLoading } from "@/components/layout/site-shell";
+import { AuthScreen } from "@/components/auth/auth-screen";
 import { AuthCard } from "@/components/ui/auth-card";
 import { authOptions, isAuthenticatedSession } from "@/lib/auth";
 
@@ -14,9 +15,9 @@ async function LoginGate() {
   }
 
   return (
-    <div className="flex flex-1 items-center justify-center px-4 py-10">
+    <AuthScreen>
       <AuthCard mode="login" />
-    </div>
+    </AuthScreen>
   );
 }
 

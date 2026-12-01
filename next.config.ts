@@ -27,9 +27,6 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  compiler: {
-    styledComponents: true,
-  },
   cacheComponents: true,
   partialPrefetching: true,
   allowedDevOrigins: ["127.0.0.1"],

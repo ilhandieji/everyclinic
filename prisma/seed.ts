@@ -1,10 +1,13 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/app/generated/prisma/client";
+import { specialty } from "../src/branding/specialty";
 import { hashPassword } from "../src/lib/password";
+import { addCivilDays, civilToUtcDate, saturdayWeekIndex, tehranCivilDate } from "../src/lib/tehran";
+import { defaultLandingSections } from "../src/lib/validators/site-settings";
 
-const PHYSICIAN_EMAIL = "ilhan.dieji@gmail.com";
-const PHYSICIAN_USERNAME = "ilhan-dieji";
+const PHYSICIAN_EMAIL = "doctor@example.test";
+const PHYSICIAN_USERNAME = "doctor-demo";
 const PHYSICIAN_NAME = "ایلحان دیه جی";
 const PHYSICIAN_DISPLAY_NAME = "دکتر ایلحان دیه جی";
 const DEFAULT_PASSWORD = "local-demo";
@@ -36,9 +39,9 @@ const services = [
     title: "ویزیت مغز و اعصاب",
     description:
       "بررسی شرح‌حال نشانه‌های عصبی مانند سردرد یا اختلال تعادل. نتیجهٔ تصویربرداری قبلی را همراه بیاورید.",
-    priceMin: 9000000,
-    priceMax: 14000000,
-    currencyLabel: "ریال",
+    priceMin: 900000,
+    priceMax: 1400000,
+    currencyLabel: "تومان",
     published: true,
     sortOrder: 1,
     sections: [
@@ -52,9 +55,9 @@ const services = [
     title: "جلسه پیگیری",
     description:
       "مرور کوتاه روند قبلی برای کسی که یک بار ویزیت شده است. تغییر دارو فقط در ویزیت و با نظر پزشک ثبت می‌شود.",
-    priceMin: 40,
-    priceMax: 60,
-    currencyLabel: "دلار",
+    priceMin: 400000,
+    priceMax: 600000,
+    currencyLabel: "تومان",
     published: true,
     sortOrder: 2,
     sections: [
@@ -137,6 +140,79 @@ const patients = [
     ],
   },
 ];
+
+type SeedClient = InstanceType<typeof PrismaClient>;
+
+/** Clinic settings and landing content from the specialty defaults. */
+async function seedSiteContent(prisma: SeedClient) {
+  const settings = {
+    clinicName: specialty.clinicName,
+    tagline: specialty.tagline,
+    specialtyTitle: specialty.specialtyTitle,
+    heroTitle: specialty.heroTitle,
+    heroSubtitle: specialty.heroSubtitle,
+    aboutTitle: specialty.aboutTitle,
+    about: PROFILE_BIO,
+    yearsOfExperience: specialty.yearsOfExperience,
+    city: specialty.city,
+    address: specialty.address,
+    phones: ["021 1234 5678"],
+    email: "clinic@example.test",
+    instagram: "https://instagram.com/example",
+    telegram: "https://t.me/example",
+    landingSections: defaultLandingSections(),
+  };
+  await prisma.siteSettings.upsert({
+    where: { singleton: 1 },
+    update: settings,
+    create: settings,
+  });
+
+  await prisma.credential.deleteMany();
+  await prisma.credential.createMany({
+    data: specialty.credentials.map((item, sortOrder) => ({ ...item, sortOrder })),
+  });
+  await prisma.faqItem.deleteMany();
+  await prisma.faqItem.createMany({
+    data: specialty.faq.map((item, sortOrder) => ({ ...item, sortOrder })),
+  });
+  await prisma.testimonial.deleteMany();
+  await prisma.testimonial.createMany({
+    data: specialty.testimonials.map((item, sortOrder) => ({ ...item, sortOrder, published: true })),
+  });
+}
+
+const DEMO_WINDOWS = [
+  { startTime: "10:00", endTime: "11:00" },
+  { startTime: "16:00", endTime: "17:00" },
+  { startTime: "17:00", endTime: "18:00" },
+  { startTime: "18:00", endTime: "19:00" },
+];
+const FRIDAY_INDEX = 6;
+
+/** Open windows for the next two weeks (Fridays closed) so booking can be tried. */
+async function seedBookingWindows(prisma: SeedClient, physicianProfileId: string) {
+  const today = tehranCivilDate();
+  for (let offset = 0; offset < 14; offset += 1) {
+    const civil = addCivilDays(today, offset);
+    const date = civil ? civilToUtcDate(civil) : null;
+    if (!civil || !date) {
+      continue;
+    }
+    const closed = saturdayWeekIndex(civil) === FRIDAY_INDEX;
+    const day = await prisma.bookingDay.upsert({
+      where: { physicianProfileId_date: { physicianProfileId, date } },
+      update: {},
+      create: { physicianProfileId, date, closed },
+      select: { id: true, _count: { select: { windows: true } } },
+    });
+    if (!closed && day._count.windows === 0) {
+      await prisma.bookingWindow.createMany({
+        data: DEMO_WINDOWS.map((window) => ({ bookingDayId: day.id, ...window })),
+      });
+    }
+  }
+}
 
 async function main() {
   const databaseUrl = process.env.DATABASE_URL;
@@ -243,6 +319,9 @@ async function main() {
       });
       serviceIds.set(service.title, saved.id);
     }
+
+    await seedSiteContent(prisma);
+    await seedBookingWindows(prisma, physician.id);
 
     const demoUserIds = [physicianUser.id, owner.id];
 

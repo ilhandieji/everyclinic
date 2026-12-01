@@ -22,14 +22,9 @@ const statusLabel = {
 } as const;
 
 const statusClass = {
-  active: "border-transparent",
+  active: "border-transparent bg-status-accepted text-status-accepted-foreground",
   completed: "border-transparent bg-muted text-muted-foreground",
   discontinued: "border-transparent bg-destructive/10 text-destructive",
-} as const;
-
-const activeTone = {
-  backgroundColor: "var(--status-accepted)",
-  color: "var(--status-accepted-foreground)",
 } as const;
 
 type PrescriptionRow = {
@@ -83,7 +78,6 @@ export function MedicationList({
                 <Badge
                   variant="outline"
                   className={cn("w-fit", statusClass[prescription.currentStatus])}
-                  style={prescription.currentStatus === "active" ? activeTone : undefined}
                 >
                   {statusLabel[prescription.currentStatus]}
                 </Badge>

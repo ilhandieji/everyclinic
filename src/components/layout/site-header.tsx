@@ -1,39 +1,39 @@
 import { connection } from "next/server";
 import { SiteNavbar } from "@/components/layout/site-navbar";
 import { currentPatient, currentPhysician } from "@/lib/access";
-import { findPublicPhysician } from "@/lib/physician-site";
 import prisma from "@/lib/prisma";
+import { loadSiteSettings } from "@/lib/site-settings";
 
 export async function SiteHeader() {
   await connection();
-  let brand = "";
+  const settings = await loadSiteSettings();
   let physician = false;
   let patient = false;
-  let showServices = false;
-  let serviceSearch = false;
+  let published = 0;
   try {
-    const [profile, published, sessionPhysician, sessionPatient] = await Promise.all([
-      findPublicPhysician({ displayName: true }),
+    const [count, sessionPhysician, sessionPatient] = await Promise.all([
       prisma.medicalService.count({ where: { published: true } }),
       currentPhysician(),
       currentPatient(),
     ]);
-    brand = profile?.displayName?.trim() ?? "";
+    published = count;
     physician = Boolean(sessionPhysician);
     patient = Boolean(sessionPatient) && !physician;
-    showServices = !physician && published > 0;
-    serviceSearch = published > 0;
   } catch {
-    brand = "";
+    console.error("site header load failed");
   }
 
   return (
     <SiteNavbar
-      brand={brand}
+      brand={settings.clinicName}
+      tagline={settings.tagline}
       physician={physician}
       patient={patient}
-      showServices={showServices}
-      serviceSearch={serviceSearch}
+      showServices={!physician && published > 0}
+      serviceSearch={settings.modules.serviceSearch && published > 0}
+      bookingEnabled={settings.modules.booking}
+      careEnabled={settings.modules.careRecords}
+      messagingEnabled={settings.modules.messaging}
     />
   );
 }

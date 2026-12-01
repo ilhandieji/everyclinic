@@ -12,7 +12,7 @@ export async function loadNotificationSummary(): Promise<NotificationSummary> {
     return emptyNotificationSummary;
   }
 
-  const [unreadTotal, unreadServiceRequest, unreadCare] = await Promise.all([
+  const [unreadTotal, unreadServiceRequest, unreadCare, unreadMessages] = await Promise.all([
     prisma.notification.count({
       where: { recipientUserId: user.id, readAt: null },
     }),
@@ -30,7 +30,10 @@ export async function loadNotificationSummary(): Promise<NotificationSummary> {
         category: { in: ["reminder", "medication"] },
       },
     }),
+    prisma.notification.count({
+      where: { recipientUserId: user.id, readAt: null, category: "message" },
+    }),
   ]);
 
-  return { unreadTotal, unreadServiceRequest, unreadCare };
+  return { unreadTotal, unreadServiceRequest, unreadCare, unreadMessages };
 }

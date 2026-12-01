@@ -18,7 +18,7 @@ const statusLabel = {
 } as const;
 
 const statusClass = {
-  pending: "border-transparent bg-amber-200 text-amber-950 dark:bg-amber-900 dark:text-amber-100",
+  pending: "border-transparent bg-status-pending text-status-pending-foreground",
   completed: "border-transparent bg-primary text-primary-foreground",
   cancelled: "border-transparent bg-muted text-muted-foreground",
 } as const;

@@ -9,6 +9,7 @@ export const NOTIFICATION_CATEGORIES = [
   "service_request",
   "reminder",
   "medication",
+  "message",
 ] as const;
 
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];

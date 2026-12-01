@@ -2,6 +2,7 @@
 
 import { createContext, Suspense, useContext, useState, type ReactNode } from "react";
 import { Dialog } from "radix-ui";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AuthCard, type AuthCardMode } from "@/components/ui/auth-card";
 
@@ -27,7 +28,7 @@ export function AuthOverlayProvider({ children }: { children: ReactNode }) {
       {children}
       <Dialog.Root open={mode !== null} onOpenChange={(open) => !open && setMode(null)}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/45" />
+          <Dialog.Overlay className="fixed inset-0 z-[60] bg-ink/45 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
           <Dialog.Content
             className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-transparent p-4 shadow-none outline-none sm:items-center"
             onClick={(event) => {
@@ -36,10 +37,10 @@ export function AuthOverlayProvider({ children }: { children: ReactNode }) {
               }
             }}
          >
-            <div className="flex w-full max-w-sm flex-col gap-2">
+            <div className="relative flex w-full max-w-md flex-col gap-2 rounded-[2rem] border border-border bg-background p-7 shadow-lift animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-4 duration-500 sm:p-9">
             <Dialog.Close asChild>
-              <Button type="button" variant="outline" className="self-start">
-                بستن
+              <Button type="button" variant="ghost" size="icon" className="absolute top-4 left-4 text-muted-foreground" aria-label="بستن">
+                <X aria-hidden />
               </Button>
             </Dialog.Close>
             <Dialog.Title className="sr-only">

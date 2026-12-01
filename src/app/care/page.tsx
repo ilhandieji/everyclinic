@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { CountBadge } from "@/components/layout/count-badge";
+import { AccountTabs } from "@/components/layout/account-tabs";
 import { PageHeader } from "@/components/layout/page-header";
 import { SiteLoading, SiteShell } from "@/components/layout/site-shell";
 import { CareTimeline } from "@/components/site/care-timeline";
@@ -41,6 +42,7 @@ async function MyCare() {
 
   return (
     <SiteShell className="flex flex-col gap-8">
+      <AccountTabs active="care" />
       <PageHeader
         title="پروندهٔ من"
         lede="فقط سوابق خودتان را می‌بینید. درخواست رزرو به‌معنای ویزیت انجام‌شده نیست."

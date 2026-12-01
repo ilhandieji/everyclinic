@@ -1,6 +1,8 @@
 import { getServerSession } from "next-auth";
 import { authOptions, isAuthenticatedSession } from "@/lib/auth";
+import { ForbiddenError } from "@/lib/errors";
 import prisma from "@/lib/prisma";
+import { loadSiteSettings, type ModuleKey } from "@/lib/site-settings";
 
 export async function currentUser() {
   const session = await getServerSession(authOptions);
@@ -91,4 +93,38 @@ export async function requirePhysicianPatientView(patientProfileId: string) {
     return null;
   }
   return { physician, patient, hasCareRelationship: false as const };
+}
+
+// Throwing variants for actions wrapped by createAction.
+
+export async function assertUser() {
+  const user = await currentUser();
+  if (!user) {
+    throw new ForbiddenError();
+  }
+  return user;
+}
+
+export async function assertPhysician() {
+  const physician = await currentPhysician();
+  if (!physician) {
+    throw new ForbiddenError();
+  }
+  return physician;
+}
+
+export async function assertPhysicianPatient(patientProfileId: string) {
+  const scoped = await requirePhysicianPatient(patientProfileId);
+  if (!scoped) {
+    throw new ForbiddenError();
+  }
+  return scoped;
+}
+
+/** Rejects an action whose module the physician switched off in settings. */
+export async function assertModule(module: ModuleKey) {
+  const settings = await loadSiteSettings();
+  if (!settings.modules[module]) {
+    throw new ForbiddenError("این قابلیت در حال حاضر غیرفعال است.");
+  }
 }

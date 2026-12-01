@@ -1,9 +1,6 @@
 import { PrismaClient } from "../app/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-
-const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL,
-});
+import { serverEnv } from "@/lib/env";
 
 function physicianInsertBlocked(): never {
   throw new Error(
@@ -12,6 +9,7 @@ function physicianInsertBlocked(): never {
 }
 
 function createPrisma() {
+  const adapter = new PrismaPg({ connectionString: serverEnv().DATABASE_URL });
   const base = new PrismaClient({ adapter });
   return base.$extends({
     query: {
@@ -33,7 +31,7 @@ function createPrisma() {
 type AppPrisma = ReturnType<typeof createPrisma>;
 
 /** Bump when models are added so the dev singleton is not reused after `prisma generate`. */
-const PRISMA_CLIENT_REV = 3;
+const PRISMA_CLIENT_REV = 5;
 
 const globalForPrisma = global as unknown as {
   prisma?: AppPrisma;

@@ -1,25 +1,23 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { Prisma } from "@/app/generated/prisma/client";
-import { currentPatient, currentPhysician } from "@/lib/access";
-import prisma from "@/lib/prisma";
+import { createAction } from "@/lib/action/create-action";
+import { assertModule, assertPhysician, currentPatient, currentPhysician } from "@/lib/access";
 import { bookingWindowBookable, windowContainsTime } from "@/lib/booking-windows";
-import { requestEligibility } from "@/lib/request-eligibility";
-import { exactVisitTimeSchema, requestFormWithWindowSchema } from "@/lib/validators/booking";
-import type { ActionState } from "@/lib/actions/state";
+import { ConflictError, ForbiddenError, parseInput } from "@/lib/errors";
 import {
   insertNotification,
   notificationDedupeKey,
 } from "@/lib/notifications";
+import prisma from "@/lib/prisma";
+import { requestEligibility } from "@/lib/request-eligibility";
 import { formatFaDateTime, parseTehranDateTime, utcDateToCivil } from "@/lib/tehran";
-
-class RequestRejected extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "RequestRejected";
-  }
-}
+import {
+  exactVisitTimeSchema,
+  requestFormWithWindowSchema,
+  requestOutcomeSchema,
+  walkInRequestSchema,
+} from "@/lib/validators/booking";
 
 function revalidateRequest(serviceId: string) {
   revalidatePath("/manage/requests");
@@ -32,34 +30,42 @@ function revalidateRequest(serviceId: string) {
   revalidatePath("/manage/schedule");
 }
 
-export async function createServiceRequest(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
+/** A patient session that is not also the physician (who cannot book their own clinic). */
+async function assertBookingPatient(physicianMessage: string, missingMessage?: string) {
   if (await currentPhysician()) {
-    return { ok: false, error: "پزشک نمی‌تواند درخواست رزرو ثبت کند." };
+    throw new ForbiddenError(physicianMessage);
   }
   const patient = await currentPatient();
   if (!patient) {
-    return { ok: false, error: "برای درخواست باید وارد حساب بیمار شوید." };
+    throw new ForbiddenError(missingMessage);
   }
+  return patient;
+}
 
-  const parsed = requestFormWithWindowSchema.safeParse({
-    serviceId: formData.get("serviceId"),
-    note: formData.get("note") ?? "",
-    bookingWindowId: formData.get("bookingWindowId"),
-  });
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "اطلاعات نامعتبر است.",
-    };
-  }
+export const createServiceRequest = createAction({
+  name: "request.create",
+  failure: "درخواست ثبت نشد.",
+  prismaMessages: {
+    P2002: (target) =>
+      target.includes("booking_window")
+        ? "این بازه زمانی گرفته شده است."
+        : "برای این خدمت یک درخواست باز دارید.",
+  },
+  handler: async (formData) => {
+    await assertModule("booking");
+    const patient = await assertBookingPatient(
+      "پزشک نمی‌تواند درخواست رزرو ثبت کند.",
+      "برای درخواست باید وارد حساب بیمار شوید.",
+    );
+    const data = parseInput(requestFormWithWindowSchema, {
+      serviceId: formData.get("serviceId"),
+      note: formData.get("note") ?? "",
+      bookingWindowId: formData.get("bookingWindowId"),
+    });
 
-  try {
     await prisma.$transaction(async (tx) => {
       const service = await tx.medicalService.findFirst({
-        where: { id: parsed.data.serviceId, published: true },
+        where: { id: data.serviceId, published: true },
         select: {
           id: true,
           title: true,
@@ -67,7 +73,7 @@ export async function createServiceRequest(
         },
       });
       if (!service) {
-        throw new Error("unpublished");
+        throw new ConflictError("این خدمت برای درخواست باز نیست.");
       }
       const accepted = await tx.serviceRequest.findFirst({
         where: {
@@ -82,39 +88,37 @@ export async function createServiceRequest(
         hasAccepted: accepted !== null,
       });
       if (!gate.ok) {
-        throw new RequestRejected(gate.error);
+        throw new ConflictError(gate.error);
       }
       const window = await tx.bookingWindow.findFirst({
         where: {
-          id: parsed.data.bookingWindowId,
+          id: data.bookingWindowId,
           day: { physicianProfileId: service.physician.id },
         },
         select: {
           id: true,
-          startTime: true,
           endTime: true,
           day: { select: { date: true, closed: true } },
           request: { select: { id: true } },
         },
       });
       if (!window) {
-        throw new RequestRejected("بازه زمانی معتبر نیست.");
+        throw new ConflictError("بازه زمانی معتبر نیست.");
       }
-      const civil = utcDateToCivil(window.day.date);
-      const end = parseTehranDateTime(civil, window.endTime);
+      const end = parseTehranDateTime(utcDateToCivil(window.day.date), window.endTime);
       const bookable = bookingWindowBookable({
         closed: window.day.closed,
         taken: window.request !== null,
         windowEnded: !end || end.getTime() <= Date.now(),
       });
       if (!bookable.ok) {
-        throw new RequestRejected(bookable.error);
+        throw new ConflictError(bookable.error);
       }
       const created = await tx.serviceRequest.create({
         data: {
           patientProfileId: patient.id,
           serviceId: service.id,
-          note: parsed.data.note.length > 0 ? parsed.data.note : null,
+          note: data.note.length > 0 ? data.note : null,
           status: "pending",
           bookingWindowId: window.id,
         },
@@ -130,45 +134,19 @@ export async function createServiceRequest(
         dedupeKey: notificationDedupeKey("service_request", created.id, "pending"),
       });
     });
-  } catch (error) {
-    if (error instanceof RequestRejected) {
-      return { ok: false, error: error.message };
-    }
-    if (error instanceof Error && error.message === "unpublished") {
-      return { ok: false, error: "این خدمت برای درخواست باز نیست." };
-    }
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      const target = error.meta?.target;
-      const fields = Array.isArray(target) ? target.join(" ") : String(target ?? "");
-      if (fields.includes("booking_window")) {
-        return { ok: false, error: "این بازه زمانی گرفته شده است." };
-      }
-      return { ok: false, error: "برای این خدمت یک درخواست باز دارید." };
-    }
-    console.error("service request failed");
-    return { ok: false, error: "درخواست ثبت نشد." };
-  }
 
-  revalidateRequest(parsed.data.serviceId);
-  return { ok: true };
-}
+    revalidateRequest(data.serviceId);
+  },
+});
 
-export async function cancelServiceRequest(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  if (await currentPhysician()) {
-    return { ok: false, error: "پزشک نمی‌تواند درخواست رزرو لغو کند." };
-  }
-  const patient = await currentPatient();
-  if (!patient) {
-    return { ok: false, error: "اجازه این کار را ندارید." };
-  }
-  const id = String(formData.get("id") ?? "");
-  try {
+export const cancelServiceRequest = createAction({
+  name: "request.cancel",
+  failure: "درخواست لغو نشد.",
+  handler: async (formData) => {
+    const patient = await assertBookingPatient("پزشک نمی‌تواند درخواست رزرو لغو کند.");
+    const id = String(formData.get("id") ?? "");
+    const notCancellable = () => new ConflictError("این درخواست قابل لغو نیست.");
+
     const serviceId = await prisma.$transaction(async (tx) => {
       const request = await tx.serviceRequest.findFirst({
         where: { id, patientProfileId: patient.id, status: "pending" },
@@ -184,14 +162,14 @@ export async function cancelServiceRequest(
         },
       });
       if (!request) {
-        throw new RequestRejected("این درخواست قابل لغو نیست.");
+        throw notCancellable();
       }
       const updated = await tx.serviceRequest.updateMany({
         where: { id: request.id, patientProfileId: patient.id, status: "pending" },
         data: { status: "cancelled", bookingWindowId: null },
       });
       if (updated.count !== 1) {
-        throw new RequestRejected("این درخواست قابل لغو نیست.");
+        throw notCancellable();
       }
       await insertNotification(tx, {
         recipientUserId: request.service.physician.userId,
@@ -200,142 +178,103 @@ export async function cancelServiceRequest(
         title: "لغو درخواست رزرو",
         body: request.service.title,
         href: "/manage/requests",
-        dedupeKey: notificationDedupeKey(
-          "service_request",
-          request.id,
-          "cancelled",
-        ),
+        dedupeKey: notificationDedupeKey("service_request", request.id, "cancelled"),
       });
       return request.serviceId;
     });
+
     revalidateRequest(serviceId);
-    return { ok: true };
-  } catch (error) {
-    if (error instanceof RequestRejected) {
-      return { ok: false, error: error.message };
+  },
+});
+
+async function decide(id: string, status: "accepted" | "declined") {
+  const physician = await assertPhysician();
+  const notPending = () => new ConflictError("این درخواست دیگر در انتظار نیست.");
+
+  const serviceId = await prisma.$transaction(async (tx) => {
+    const request = await tx.serviceRequest.findFirst({
+      where: {
+        id,
+        status: "pending",
+        service: { physicianProfileId: physician.id },
+      },
+      select: {
+        id: true,
+        serviceId: true,
+        patientProfileId: true,
+        service: { select: { title: true } },
+        patient: { select: { userId: true } },
+      },
+    });
+    if (!request) {
+      throw notPending();
     }
-    console.error("service request cancel failed");
-    return { ok: false, error: "درخواست لغو نشد." };
-  }
-}
-
-async function decide(
-  id: string,
-  status: "accepted" | "declined",
-): Promise<ActionState> {
-  const physician = await currentPhysician();
-  if (!physician) {
-    return { ok: false, error: "اجازه این کار را ندارید." };
-  }
-
-  try {
-    const serviceId = await prisma.$transaction(async (tx) => {
-      const request = await tx.serviceRequest.findFirst({
+    const updated = await tx.serviceRequest.updateMany({
+      where: { id: request.id, status: "pending" },
+      data: {
+        status,
+        bookingWindowId: status === "declined" ? null : undefined,
+      },
+    });
+    if (updated.count !== 1) {
+      throw notPending();
+    }
+    if (status === "accepted") {
+      await tx.careRelationship.upsert({
         where: {
-          id,
-          status: "pending",
-          service: { physicianProfileId: physician.id },
-        },
-        select: {
-          id: true,
-          serviceId: true,
-          patientProfileId: true,
-          service: { select: { title: true } },
-          patient: { select: { userId: true } },
-        },
-      });
-      if (!request) {
-        return null;
-      }
-      const updated = await tx.serviceRequest.updateMany({
-        where: { id: request.id, status: "pending" },
-        data: {
-          status,
-          bookingWindowId: status === "declined" ? null : undefined,
-        },
-      });
-      if (updated.count !== 1) {
-        return null;
-      }
-      if (status === "accepted") {
-        await tx.careRelationship.upsert({
-          where: {
-            physicianProfileId_patientProfileId: {
-              physicianProfileId: physician.id,
-              patientProfileId: request.patientProfileId,
-            },
-          },
-          create: {
+          physicianProfileId_patientProfileId: {
             physicianProfileId: physician.id,
             patientProfileId: request.patientProfileId,
           },
-          update: {},
-        });
-      }
-      await insertNotification(tx, {
-        recipientUserId: request.patient.userId,
-        actorUserId: physician.userId,
-        category: "service_request",
-        title:
-          status === "accepted"
-            ? "درخواست رزرو پذیرفته شد"
-            : "درخواست رزرو رد شد",
-        body: request.service.title,
-        href: "/requests",
-        dedupeKey: notificationDedupeKey("service_request", request.id, status),
+        },
+        create: {
+          physicianProfileId: physician.id,
+          patientProfileId: request.patientProfileId,
+        },
+        update: {},
       });
-      return request.serviceId;
+    }
+    await insertNotification(tx, {
+      recipientUserId: request.patient.userId,
+      actorUserId: physician.userId,
+      category: "service_request",
+      title: status === "accepted" ? "درخواست رزرو پذیرفته شد" : "درخواست رزرو رد شد",
+      body: request.service.title,
+      href: "/requests",
+      dedupeKey: notificationDedupeKey("service_request", request.id, status),
+    });
+    return request.serviceId;
+  });
+
+  revalidateRequest(serviceId);
+}
+
+export const acceptServiceRequest = createAction({
+  name: "request.accept",
+  failure: "تصمیم ثبت نشد.",
+  handler: (formData) => decide(String(formData.get("id") ?? ""), "accepted"),
+});
+
+export const declineServiceRequest = createAction({
+  name: "request.decline",
+  failure: "تصمیم ثبت نشد.",
+  handler: (formData) => decide(String(formData.get("id") ?? ""), "declined"),
+});
+
+export const setExactVisitTime = createAction({
+  name: "request.setExactVisitTime",
+  failure: "ساعت ویزیت ثبت نشد.",
+  handler: async (formData) => {
+    const physician = await assertPhysician();
+    const data = parseInput(exactVisitTimeSchema, {
+      id: formData.get("id"),
+      time: formData.get("time"),
     });
 
-    if (!serviceId) {
-      return { ok: false, error: "این درخواست دیگر در انتظار نیست." };
-    }
-    revalidateRequest(serviceId);
-    return { ok: true };
-  } catch {
-    console.error("service request decision failed");
-    return { ok: false, error: "تصمیم ثبت نشد." };
-  }
-}
-
-export async function acceptServiceRequest(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  return decide(String(formData.get("id") ?? ""), "accepted");
-}
-
-export async function declineServiceRequest(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  return decide(String(formData.get("id") ?? ""), "declined");
-}
-
-export async function setExactVisitTime(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const physician = await currentPhysician();
-  if (!physician) {
-    return { ok: false, error: "اجازه این کار را ندارید." };
-  }
-  const parsed = exactVisitTimeSchema.safeParse({
-    id: formData.get("id"),
-    time: formData.get("time"),
-  });
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "اطلاعات نامعتبر است.",
-    };
-  }
-
-  try {
     const serviceId = await prisma.$transaction(async (tx) => {
       const request = await tx.serviceRequest.findFirst({
         where: {
-          id: parsed.data.id,
+          id: data.id,
           status: "accepted",
           service: { physicianProfileId: physician.id },
         },
@@ -355,29 +294,21 @@ export async function setExactVisitTime(
         },
       });
       if (!request) {
-        throw new RequestRejected("فقط برای درخواست پذیرفته‌شده می‌توان ساعت ویزیت گذاشت.");
+        throw new ConflictError("فقط برای درخواست پذیرفته‌شده می‌توان ساعت ویزیت گذاشت.");
       }
       if (request.exactVisitAt) {
-        throw new RequestRejected("ساعت ویزیت قبلاً ثبت شده است.");
+        throw new ConflictError("ساعت ویزیت قبلاً ثبت شده است.");
       }
-      if (!request.bookingWindow) {
-        throw new RequestRejected("این درخواست بازهٔ زمانی ندارد.");
+      const window = request.bookingWindow;
+      if (!window) {
+        throw new ConflictError("این درخواست بازهٔ زمانی ندارد.");
       }
-      const civil = utcDateToCivil(request.bookingWindow.day.date);
-      if (
-        !windowContainsTime(
-          {
-            startTime: request.bookingWindow.startTime,
-            endTime: request.bookingWindow.endTime,
-          },
-          parsed.data.time,
-        )
-      ) {
-        throw new RequestRejected("ساعت ویزیت باید داخل بازهٔ رزروشده باشد.");
+      if (!windowContainsTime(window, data.time)) {
+        throw new ConflictError("ساعت ویزیت باید داخل بازهٔ رزروشده باشد.");
       }
-      const exactVisitAt = parseTehranDateTime(civil, parsed.data.time);
+      const exactVisitAt = parseTehranDateTime(utcDateToCivil(window.day.date), data.time);
       if (!exactVisitAt) {
-        throw new RequestRejected("ساعت نامعتبر است.");
+        throw new ConflictError("ساعت نامعتبر است.");
       }
       await tx.serviceRequest.update({
         where: { id: request.id },
@@ -398,13 +329,138 @@ export async function setExactVisitTime(
       });
       return request.serviceId;
     });
+
     revalidateRequest(serviceId);
-    return { ok: true };
-  } catch (error) {
-    if (error instanceof RequestRejected) {
-      return { ok: false, error: error.message };
+  },
+});
+
+export const setRequestOutcome = createAction({
+  name: "request.setOutcome",
+  failure: "نتیجهٔ ویزیت ثبت نشد.",
+  handler: async (formData) => {
+    const physician = await assertPhysician();
+    const data = parseInput(requestOutcomeSchema, {
+      id: formData.get("id"),
+      outcome: formData.get("outcome"),
+    });
+    // Only an accepted request of this physician can get an outcome, once.
+    const request = await prisma.serviceRequest.findFirst({
+      where: { id: data.id, status: "accepted", service: { physicianProfileId: physician.id } },
+      select: { id: true, serviceId: true },
+    });
+    if (!request) {
+      throw new ConflictError("فقط برای درخواست پذیرفته‌شده می‌توان نتیجه ثبت کرد.");
     }
-    console.error("set exact visit time failed");
-    return { ok: false, error: "ساعت ویزیت ثبت نشد." };
-  }
-}
+    const { count } = await prisma.serviceRequest.updateMany({
+      where: { id: request.id, status: "accepted" },
+      data: { status: data.outcome },
+    });
+    if (count === 0) {
+      throw new ConflictError("وضعیت این درخواست تغییر کرده است.");
+    }
+    revalidateRequest(request.serviceId);
+    revalidatePath("/manage");
+    revalidatePath("/manage/calendar");
+  },
+});
+
+export const createWalkInRequest = createAction({
+  name: "request.walkIn",
+  failure: "رزرو ثبت نشد.",
+  prismaMessages: {
+    P2002: (target) =>
+      target.includes("booking_window")
+        ? "این بازه زمانی گرفته شده است."
+        : "این بیمار برای همین خدمت یک درخواست باز دارد.",
+  },
+  handler: async (formData) => {
+    const physician = await assertPhysician();
+    const data = parseInput(walkInRequestSchema, {
+      patientProfileId: formData.get("patientProfileId"),
+      serviceId: formData.get("serviceId"),
+      bookingWindowId: formData.get("bookingWindowId"),
+      time: formData.get("time") ?? "",
+      note: formData.get("note") ?? "",
+    });
+
+    const serviceId = await prisma.$transaction(async (tx) => {
+      // The patient must already be linked to this physician (care or an earlier request).
+      const patient = await tx.patientProfile.findFirst({
+        where: {
+          id: data.patientProfileId,
+          OR: [
+            { careRelationships: { some: { physicianProfileId: physician.id } } },
+            { requests: { some: { service: { physicianProfileId: physician.id } } } },
+          ],
+        },
+        select: { id: true, userId: true },
+      });
+      if (!patient) {
+        throw new ForbiddenError("این بیمار در فهرست بیماران شما نیست.");
+      }
+      const service = await tx.medicalService.findFirst({
+        where: { id: data.serviceId, physicianProfileId: physician.id },
+        select: { id: true, title: true },
+      });
+      if (!service) {
+        throw new ForbiddenError("خدمت نامعتبر است.");
+      }
+      const window = await tx.bookingWindow.findFirst({
+        where: { id: data.bookingWindowId, day: { physicianProfileId: physician.id, closed: false } },
+        select: {
+          id: true,
+          startTime: true,
+          endTime: true,
+          day: { select: { date: true } },
+          request: { select: { id: true } },
+        },
+      });
+      if (!window || window.request) {
+        throw new ConflictError("این بازه زمانی آزاد نیست.");
+      }
+      const civil = utcDateToCivil(window.day.date);
+      let exactVisitAt: Date | null = null;
+      if (data.time) {
+        if (!windowContainsTime(window, data.time)) {
+          throw new ConflictError("ساعت ویزیت باید داخل بازهٔ انتخاب‌شده باشد.");
+        }
+        exactVisitAt = parseTehranDateTime(civil, data.time);
+      }
+      const created = await tx.serviceRequest.create({
+        data: {
+          patientProfileId: patient.id,
+          serviceId: service.id,
+          status: "accepted",
+          bookingWindowId: window.id,
+          exactVisitAt,
+          note: data.note.length > 0 ? data.note : null,
+        },
+        select: { id: true },
+      });
+      await tx.careRelationship.upsert({
+        where: {
+          physicianProfileId_patientProfileId: {
+            physicianProfileId: physician.id,
+            patientProfileId: patient.id,
+          },
+        },
+        create: { physicianProfileId: physician.id, patientProfileId: patient.id },
+        update: {},
+      });
+      await insertNotification(tx, {
+        recipientUserId: patient.userId,
+        actorUserId: physician.userId,
+        category: "service_request",
+        title: "نوبت برای شما ثبت شد",
+        body: exactVisitAt ? `${service.title} — ${formatFaDateTime(exactVisitAt)}` : service.title,
+        href: "/requests",
+        dedupeKey: notificationDedupeKey("service_request", created.id, "walk_in"),
+      });
+      return service.id;
+    });
+
+    revalidateRequest(serviceId);
+    revalidatePath("/manage");
+    revalidatePath("/manage/calendar");
+  },
+});

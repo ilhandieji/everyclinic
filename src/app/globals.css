@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/vazirmatn/wght.css";
+@import "@fontsource-variable/markazi-text/wght.css";
 @import "@fontsource-variable/inter/wght.css";
 
 @custom-variant dark (&:is(.dark *));
@@ -10,8 +11,9 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-ui);
+  --font-display: var(--font-display-face);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-display-face);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -43,9 +45,30 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
   --color-band: var(--band);
-  --color-footer: var(--footer);
-  --color-footer-foreground: var(--footer-foreground);
-  --color-footer-muted: var(--footer-muted);
+  --color-clay: var(--clay);
+  --color-clay-foreground: var(--clay-foreground);
+  --color-clay-muted: var(--clay-muted);
+  --color-clay-deep: var(--clay-deep);
+  --color-tile: var(--tile);
+  --color-tile-foreground: var(--tile-foreground);
+  --color-tile-deep: var(--tile-deep);
+  --color-tile-soft: var(--tile-soft);
+  --color-signal-open: var(--signal-open);
+  --color-signal-live: var(--signal-live);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
+  --color-footer: var(--ink);
+  --color-footer-foreground: var(--ink-foreground);
+  --color-footer-muted: var(--ink-muted);
+  --color-status-pending: var(--status-pending);
+  --color-status-pending-foreground: var(--status-pending-foreground);
+  --color-status-accepted: var(--status-accepted);
+  --color-status-accepted-foreground: var(--status-accepted-foreground);
+  --color-status-reserved: var(--status-reserved);
+  --color-status-reserved-foreground: var(--status-reserved-foreground);
+  --color-status-closed: var(--status-closed);
+  --color-status-closed-foreground: var(--status-closed-foreground);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -53,67 +76,78 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/*
+ * World: a clean, sunlit clinic in light mode. Teal is the anchor, iris violet
+ * the second voice (token name `tile` is historical). Bands are teal→iris
+ * gradients, light sections carry soft aurora glows or a dot grid. Each preset
+ * swaps the pair; neither colour is used flat across a whole page.
+ */
 :root {
-  /* Chart palette only. Cards, the hero, and primary actions use the teal tokens below. */
-  --palette-radioactive-grass: #1de92e;
-  --palette-green: #006400;
-  --palette-green-2: #007200;
-  --palette-green-3: #008000;
-  --palette-bright-fern: #38b000;
-  --palette-radioactive-grass-2: #70e000;
-  --palette-tropical-mint: #1af09e;
-  --palette-sky-aqua: #33ccff;
-  --palette-ink: #1a120c;
-  --palette-sky-deep: #0b7ea8;
-  --palette-blue-deep: #0c1c28;
-  --palette-blue-harbor: #163044;
-  --palette-blue-mist: #9ec9de;
-
-
-  --background: #ffffff;
   --font-ui: "Vazirmatn Variable", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-ui);
+  --font-display-face: "Markazi Text Variable", "Vazirmatn Variable", serif;
   --font-latin: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
   --text-base-size: 1rem;
-  --text-base-leading: 1.65;
-  --text-sm-leading: 1.6;
-  --status-pending: #f4e4c4;
-  --status-pending-foreground: #5c3b00;
-  --status-reserved: #d7eef6;
-  --status-reserved-foreground: #0c3d4d;
-  --status-accepted: #d7f3ee;
-  --status-accepted-foreground: #0c4f48;
-  --foreground: #1a2c28;
+  --text-base-leading: 1.8;
+  --text-sm-leading: 1.7;
+
+  --background: #f6f8fb;
+  --foreground: #10232a;
   --card: #ffffff;
-  --card-foreground: #1a2c28;
+  --card-foreground: #10232a;
   --popover: #ffffff;
-  --popover-foreground: #1a2c28;
-  --primary: #10887e;
-  --primary-foreground: #ffffff;
-  --secondary: #e8f4f1;
-  --secondary-foreground: #134840;
-  --muted: #e8f1f2;
-  --muted-foreground: #475569;
-  --accent: #dff0eb;
-  --accent-foreground: #134840;
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: #d0ded9;
-  --input: #5e6d68;
+  --popover-foreground: #10232a;
+  --muted: #edf2f6;
+  --muted-foreground: #4a5d66;
+  --border: #d8e2ea;
+  --input: #6f8790;
   --field-background: #ffffff;
-  --ring: #0f6e66;
-  --band: #f3f7f6;
-  --footer: #16332e;
-  --footer-foreground: #f4f7f6;
-  --footer-muted: #c5d5d0;
-  --chart-1: var(--palette-green);
-  --chart-2: var(--palette-bright-fern);
-  --chart-3: var(--palette-radioactive-grass-2);
-  --chart-4: var(--palette-tropical-mint);
-  --chart-5: var(--palette-sky-aqua);
-  --radius: 0.75rem;
-  --sidebar: var(--background);
+  --band: #eef3f8;
+  --destructive: #b42318;
+  --ink: #0f1f33;
+  --ink-foreground: #eef3fb;
+  --ink-muted: #b0bfd3;
+  --signal-open: #a7f0cf;
+  --signal-live: #12a36b;
+  --primary: #0d7a72;
+  --primary-foreground: #f2fbfa;
+  --clay: #0f6f6a;
+  --clay-deep: #0a4a47;
+  --clay-foreground: #f2fbfa;
+  --clay-muted: #a6dcd4;
+  --secondary: #e2f2ef;
+  --secondary-foreground: #0a4a47;
+  --accent: #ece9fb;
+  --accent-foreground: #352a96;
+  --ring: #0d7a72;
+  --tile: #5b4fd0;
+  --tile-deep: #3e33a3;
+  --tile-soft: #ece9fb;
+  --tile-foreground: #ffffff;
+  --status-pending: #fbe9c2;
+  --status-pending-foreground: #5b3a05;
+  --status-reserved: #e6e3fa;
+  --status-reserved-foreground: #2f2785;
+  --status-accepted: #d3f0e2;
+  --status-accepted-foreground: #155238;
+  --status-closed: #e8eef2;
+  --status-closed-foreground: #4a5d66;
+
+  --chart-1: var(--primary);
+  --chart-2: var(--tile);
+  --chart-3: #c9a227;
+  --chart-4: #5a8f5a;
+  --chart-5: #6a6fb0;
+
+  --shadow-glow: 0 18px 40px -18px color-mix(in oklch, var(--tile) 55%, transparent);
+
+  --radius: 0.9rem;
+  --shadow-soft: 0 1px 2px rgb(20 40 70 / 0.06), 0 12px 32px -14px rgb(20 40 70 / 0.22);
+  --shadow-lift: 0 2px 4px rgb(20 40 70 / 0.08), 0 28px 56px -24px rgb(20 40 70 / 0.34);
+
+  --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
@@ -123,50 +157,168 @@
   --sidebar-ring: var(--ring);
 }
 
-html.dark,
-.dark {
-  /* Same teal primary as light. Surfaces step up from the black page. */
-  --background: #121615;
-  --status-pending: #3a2a10;
-  --status-pending-foreground: #f3e6c8;
-  --status-reserved: #143646;
-  --status-reserved-foreground: #d7eef6;
-  --status-accepted: #143f3a;
-  --status-accepted-foreground: #d7f3ee;
-  --foreground: #f4f7f6;
-  --card: #1c2321;
-  --card-foreground: #f4f7f6;
-  --popover: #242c2a;
-  --popover-foreground: #f4f7f6;
-  --primary: #178077;
-  --primary-foreground: #ffffff;
-  --secondary: #24302d;
-  --secondary-foreground: #f4f7f6;
-  --muted: #1a211f;
-  --muted-foreground: #b7c4be;
-  --accent: #1e3330;
-  --accent-foreground: #e7f4f1;
-  --destructive: oklch(63.532% 0.2449 27.505);
-  --border: #5c6b66;
-  --input: #8ea099;
-  --field-background: #242c2a;
-  --ring: #8fd9cf;
-  --band: #181f1d;
-  --footer: #10211e;
-  --footer-foreground: #f4f7f6;
-  --footer-muted: #c5d5d0;
-  --chart-1: var(--palette-green);
-  --chart-2: var(--palette-bright-fern);
-  --chart-3: var(--palette-radioactive-grass-2);
-  --chart-4: var(--palette-tropical-mint);
-  --chart-5: var(--palette-sky-deep);
+[data-theme="teal"] {
+  --primary: #0d7a72;
+  --primary-foreground: #f2fbfa;
+  --clay: #0f6b66;
+  --clay-deep: #0a4744;
+  --clay-foreground: #eefaf8;
+  --clay-muted: #a6dcd4;
+  --secondary: #ddefec;
+  --secondary-foreground: #0a4744;
+  --accent: #ece9fb;
+  --accent-foreground: #352a96;
+  --ring: #0d7a72;
+  --tile: #5b4fd0;
+  --tile-deep: #3e33a3;
+  --tile-soft: #ece9fb;
 }
 
-html:root,
-html.dark,
-html .radix-themes,
-html.dark .radix-themes {
-  --color-background: var(--background);
+[data-theme="sage"] {
+  --primary: #3f7a4f;
+  --primary-foreground: #f4fbf5;
+  --clay: #356b44;
+  --clay-deep: #22472d;
+  --clay-foreground: #eff8f0;
+  --clay-muted: #bfe0c6;
+  --secondary: #e0efe3;
+  --secondary-foreground: #22472d;
+  --accent: #e7ecfb;
+  --accent-foreground: #263f8a;
+  --ring: #3f7a4f;
+  --tile: #4a66cc;
+  --tile-deep: #304a9e;
+  --tile-soft: #e7ecfb;
+}
+
+[data-theme="ocean"] {
+  --primary: #1d6fa5;
+  --primary-foreground: #f2f8fc;
+  --clay: #1a5f8e;
+  --clay-deep: #103d5c;
+  --clay-foreground: #eaf4fb;
+  --clay-muted: #b3d6ee;
+  --secondary: #dceaf4;
+  --secondary-foreground: #103d5c;
+  --accent: #f3e8fa;
+  --accent-foreground: #55247f;
+  --ring: #1d6fa5;
+  --tile: #8a44c2;
+  --tile-deep: #622b93;
+  --tile-soft: #f3e8fa;
+}
+
+[data-theme="mint"] {
+  --primary: #0b7f86;
+  --primary-foreground: #f1fbfb;
+  --clay: #0a6f75;
+  --clay-deep: #064a4f;
+  --clay-foreground: #ecfafa;
+  --clay-muted: #a3e0e3;
+  --secondary: #d9f0f1;
+  --secondary-foreground: #064a4f;
+  --accent: #e8eafb;
+  --accent-foreground: #2a3489;
+  --ring: #0b7f86;
+  --tile: #4b57d1;
+  --tile-deep: #323d9e;
+  --tile-soft: #e8eafb;
+}
+
+html.dark {
+  --background: #0b1718;
+  --foreground: #e4f1ef;
+  --card: #102022;
+  --card-foreground: #e4f1ef;
+  --popover: #142729;
+  --popover-foreground: #e4f1ef;
+  --muted: #142628;
+  --muted-foreground: #9dbab7;
+  --border: #27403f;
+  --input: #7d9a97;
+  --field-background: #12282a;
+  --band: #0e1d1e;
+  --destructive: #f0715f;
+  --ink: #071112;
+  --ink-foreground: #e4f1ef;
+  --ink-muted: #92b0ad;
+  --tile-foreground: #12102a;
+  --primary: #4fc6b8;
+  --primary-foreground: #04201d;
+  --clay: #0d4d4a;
+  --clay-deep: #08302e;
+  --clay-foreground: #e6f8f5;
+  --clay-muted: #8fd6cb;
+  --secondary: #133634;
+  --secondary-foreground: #c9ebe6;
+  --accent: #15393a;
+  --accent-foreground: #c9ebe6;
+  --ring: #4fc6b8;
+  --tile: #a99ff5;
+  --tile-deep: #3a2f86;
+  --tile-soft: #221d45;
+  --status-pending: #4a3410;
+  --status-pending-foreground: #f8e2b8;
+  --status-reserved: #13344a;
+  --status-reserved-foreground: #cfe5f3;
+  --status-accepted: #123a2a;
+  --status-accepted-foreground: #c8ecd9;
+  --status-closed: #1c2e2f;
+  --status-closed-foreground: #b3c9c6;
+
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -14px rgb(0 0 0 / 0.7);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.35), 0 28px 56px -24px rgb(0 0 0 / 0.8);
+}
+
+html.dark[data-theme="sage"] {
+  --primary: #8cc79a;
+  --primary-foreground: #0c2414;
+  --clay: #234a2f;
+  --clay-deep: #153020;
+  --clay-foreground: #eaf6ec;
+  --clay-muted: #a9d6b4;
+  --secondary: #1b3324;
+  --secondary-foreground: #d2eadb;
+  --accent: #1d3727;
+  --accent-foreground: #d2eadb;
+  --ring: #8cc79a;
+  --tile: #9fb1f2;
+  --tile-deep: #2c3d7a;
+  --tile-soft: #1b2442;
+}
+
+html.dark[data-theme="ocean"] {
+  --primary: #79b8e3;
+  --primary-foreground: #061c2c;
+  --clay: #133f5e;
+  --clay-deep: #0a2a40;
+  --clay-foreground: #e8f2fa;
+  --clay-muted: #a6cdea;
+  --secondary: #13304a;
+  --secondary-foreground: #d0e4f3;
+  --accent: #15334d;
+  --accent-foreground: #d0e4f3;
+  --ring: #79b8e3;
+  --tile: #c79ff0;
+  --tile-deep: #4f2777;
+  --tile-soft: #2a1a3d;
+}
+
+html.dark[data-theme="mint"] {
+  --primary: #5fd0d4;
+  --primary-foreground: #032224;
+  --clay: #0b4a4f;
+  --clay-deep: #062f33;
+  --clay-foreground: #e6f8f8;
+  --clay-muted: #93dade;
+  --secondary: #10393c;
+  --secondary-foreground: #ccecee;
+  --accent: #123c3f;
+  --accent-foreground: #ccecee;
+  --ring: #5fd0d4;
+  --tile: #a3abf3;
+  --tile-deep: #2c3584;
+  --tile-soft: #1c2045;
 }
 
 @layer base {
@@ -177,6 +329,18 @@ html.dark .radix-themes {
   body {
     overflow-x: clip;
   }
+  html {
+    @apply font-sans;
+    scroll-behavior: smooth;
+    scrollbar-color: color-mix(in oklch, var(--primary) 45%, var(--muted)) var(--background);
+    accent-color: var(--primary);
+    caret-color: var(--primary);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-ui);
@@ -185,6 +349,7 @@ html.dark .radix-themes {
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
+    font-feature-settings: "ss01";
   }
   :lang(en):not(.font-mono) {
     font-family: var(--font-latin);
@@ -193,27 +358,51 @@ html.dark .radix-themes {
     line-height: var(--text-base-leading);
   }
   :where(h1, h2, h3, h4) {
-    line-height: 1.35;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+  :where(p) {
+    text-wrap: pretty;
   }
   .text-sm {
     line-height: var(--text-sm-leading);
   }
-  button:not(:disabled), [role="button"]:not(:disabled) {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
     cursor: pointer;
   }
-  html {
-    @apply font-sans;
+  a {
+    text-underline-offset: 0.35em;
+    text-decoration-thickness: 1px;
   }
   ::selection {
-    background: color-mix(in oklch, var(--primary) 28%, white);
+    background: color-mix(in oklch, var(--primary) 30%, transparent);
     color: var(--foreground);
   }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+  /* Touch screens: small controls still get a 44px hit area. */
+  @media (pointer: coarse) {
+    [data-slot="button"][data-size="xs"],
+    [data-slot="button"][data-size="sm"],
+    [data-slot="button"][data-size="icon-xs"],
+    [data-slot="button"][data-size="icon-sm"],
+    [data-slot="button"][data-size="icon"] {
+      min-height: 44px;
+      min-width: 44px;
+    }
+  }
   .focus-ring:focus-visible {
-    outline: 2px solid var(--ring) !important;
+    outline: 3px solid var(--ring) !important;
     outline-offset: 2px !important;
   }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
 
-  /* Solid field surface on page/muted fills (shadcn controls default to bg-transparent). */
+  /* Solid field surface on tinted fills (shadcn controls default to bg-transparent). */
   [data-slot="input"],
   [data-slot="textarea"],
   [data-slot="select-trigger"],
@@ -227,174 +416,148 @@ html.dark .radix-themes {
   [data-slot="checkbox"]:disabled:not([data-state="checked"]) {
     background-color: color-mix(in oklch, var(--field-background) 70%, var(--muted)) !important;
   }
-
 }
 
 @layer components {
-.service-tile,
-.service-tile--mint,
-.service-tile--fern,
-.service-tile--sky,
-.service-tile--calm,
-.service-tile--line {
-  display: flex;
-  width: 3.25rem;
-  height: 3.25rem;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  border-radius: calc(var(--radius) * 1.4);
-  border: 1px solid color-mix(in oklch, var(--primary) 22%, var(--border));
-  background: color-mix(in oklch, var(--primary) 10%, var(--card));
-  color: var(--primary);
-}
+  /* Display voice: Markazi Text needs a taller line for Persian ascenders. */
+  .text-display {
+    font-family: var(--font-display-face);
+    font-weight: 600;
+    font-size: clamp(2.6rem, 1.6rem + 4.6vw, 5.4rem);
+    line-height: 1.22;
+    letter-spacing: -0.01em;
+  }
+  .text-title {
+    font-family: var(--font-display-face);
+    font-weight: 600;
+    font-size: clamp(2rem, 1.4rem + 2.4vw, 3.4rem);
+    line-height: 1.3;
+  }
+  .text-subtitle {
+    font-family: var(--font-display-face);
+    font-weight: 600;
+    font-size: clamp(1.45rem, 1.2rem + 0.9vw, 1.9rem);
+    line-height: 1.4;
+  }
 
-html.dark .service-tile,
-html.dark .service-tile--mint,
-html.dark .service-tile--fern,
-html.dark .service-tile--sky,
-html.dark .service-tile--calm,
-html.dark .service-tile--line {
-  color: var(--footer-muted);
-}
+  /* Rounded arch (طاق): a full semicircle over a straight jamb. */
+  .arch {
+    border-start-start-radius: 999px;
+    border-start-end-radius: 999px;
+    border-end-start-radius: var(--radius);
+    border-end-end-radius: var(--radius);
+  }
+  .arch-soft {
+    border-start-start-radius: 12rem;
+    border-start-end-radius: 12rem;
+    border-end-start-radius: calc(var(--radius) * 1.4);
+    border-end-end-radius: calc(var(--radius) * 1.4);
+  }
 
-.hero-mark {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius) * 2);
-  background: var(--muted);
-  box-shadow: 0 1.25rem 2.5rem -1.4rem color-mix(in oklch, var(--foreground) 45%, transparent);
-}
-
-.hero-mark__photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 62%;
-}
-
-.service-panel,
-.service-panel--psychiatry,
-.service-panel--neurology,
-.service-panel--followup,
-.service-panel--assessment,
-.service-panel--visit {
-  position: relative;
-  display: grid;
-  min-height: 11rem;
-  place-items: center;
-  overflow: hidden;
-  border-bottom: 1px solid var(--border);
-  color: var(--primary);
-}
-
-.service-panel--card,
-.service-panel--photo.service-panel--card {
-  width: 100%;
-  flex-shrink: 0;
-  /* Same 16:9 as service-*.webp so art is shown whole, not cropped. */
-  aspect-ratio: 16 / 9;
-  min-height: 0;
-}
-
-.service-panel--art {
-  display: block;
-  background: var(--muted);
-}
-
-.service-panel__art-inset {
-  position: absolute;
-  inset: 0;
-}
-
-.service-panel--detail .service-panel__art-inset {
-  inset: 5% 4%;
-}
-
-.service-panel__photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-}
-
-.service-panel--detail.service-panel--art .service-panel__photo {
-  object-fit: contain;
-  object-position: center;
-}
-
-.service-panel--psychiatry {
-  background: linear-gradient(
-    145deg,
-    color-mix(in oklch, #d8d0f5 96%, white),
-    color-mix(in oklch, #a898e8 86%, white)
-  );
-}
-
-.service-panel--neurology {
-  background: linear-gradient(
-    145deg,
-    color-mix(in oklch, #b3dcf5 96%, white),
-    color-mix(in oklch, #6bb8e3 86%, white)
-  );
-}
-
-.service-panel--followup {
-  background: linear-gradient(
-    145deg,
-    color-mix(in oklch, #9fdcc4 96%, white),
-    color-mix(in oklch, #4fb896 88%, white)
-  );
-}
-
-.service-panel--assessment {
-  background: linear-gradient(
-    145deg,
-    color-mix(in oklch, #d4c8ef 96%, white),
-    color-mix(in oklch, #a892e0 86%, white)
-  );
-}
-
-.service-panel--visit {
-  background: linear-gradient(
-    145deg,
-    color-mix(in oklch, #b8daf5 96%, white),
-    color-mix(in oklch, #78b8ea 86%, white)
-  );
-}
-
-html.dark .service-panel:not(.service-panel--art),
-html.dark .service-panel--psychiatry,
-html.dark .service-panel--neurology,
-html.dark .service-panel--followup,
-html.dark .service-panel--assessment,
-html.dark .service-panel--visit {
-  background: color-mix(in oklch, var(--primary) 18%, var(--card));
-  color: var(--footer-muted);
-}
+  .shadow-soft {
+    box-shadow: var(--shadow-soft);
+  }
+  .shadow-lift {
+    box-shadow: var(--shadow-lift);
+  }
 
 
-.service-panel--detail {
-  min-height: 0;
-  aspect-ratio: 5 / 3;
-  width: 100%;
+  .shadow-glow {
+    box-shadow: var(--shadow-glow);
+  }
+
+  /* Teal→iris band: deep enough for white text (≥ 6:1 at both ends). */
+  .bg-brand-gradient {
+    background:
+      radial-gradient(70% 90% at 0% 100%, color-mix(in oklch, var(--tile) 45%, transparent), transparent 70%),
+      linear-gradient(120deg, var(--clay) 0%, color-mix(in oklch, var(--clay) 50%, var(--tile-deep)) 58%, var(--tile-deep) 100%);
+  }
+  .bg-ink-gradient {
+    background:
+      radial-gradient(60% 80% at 100% 0%, color-mix(in oklch, var(--tile-deep) 55%, transparent), transparent 70%),
+      radial-gradient(50% 70% at 0% 100%, color-mix(in oklch, var(--clay) 50%, transparent), transparent 70%),
+      var(--ink);
+  }
+  /* Light aurora: two soft glows on the page ground. */
+  .bg-aurora {
+    background:
+      radial-gradient(55% 65% at 92% 8%, color-mix(in oklch, var(--primary) 20%, transparent), transparent 70%),
+      radial-gradient(45% 60% at 4% 40%, color-mix(in oklch, var(--tile) 18%, transparent), transparent 70%),
+      radial-gradient(40% 45% at 55% 105%, color-mix(in oklch, var(--primary) 12%, transparent), transparent 70%),
+      var(--background);
+  }
+  .bg-aurora-soft {
+    background:
+      radial-gradient(45% 60% at 100% 0%, color-mix(in oklch, var(--tile) 11%, transparent), transparent 70%),
+      radial-gradient(40% 55% at 0% 100%, color-mix(in oklch, var(--primary) 10%, transparent), transparent 70%),
+      var(--band);
+  }
+  /* Dot grid; pair with .mask-fade for an edge fade. */
+  .bg-dots {
+    background-image: radial-gradient(color-mix(in oklch, var(--primary) 30%, transparent) 1.2px, transparent 1.6px);
+    background-size: 22px 22px;
+  }
+  .bg-dots-light {
+    background-image: radial-gradient(color-mix(in oklch, white 22%, transparent) 1.2px, transparent 1.6px);
+    background-size: 22px 22px;
+  }
+  .mask-fade {
+    mask-image: radial-gradient(ellipse 70% 65% at 50% 45%, #000 35%, transparent 80%);
+  }
+  .mask-fade-end {
+    mask-image: linear-gradient(to left, #000, transparent 70%);
+  }
+  .text-gradient {
+    background: linear-gradient(to left, var(--primary), var(--tile));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .bg-gradient-primary {
+    background: linear-gradient(to left, var(--primary), color-mix(in oklch, var(--primary) 35%, var(--tile-deep)));
+  }
+
+  .service-tile {
+    display: flex;
+    width: 3.25rem;
+    height: 3.25rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: calc(var(--radius) * 1.4);
+    border: 1px solid color-mix(in oklch, var(--primary) 25%, var(--border));
+    background: color-mix(in oklch, var(--primary) 10%, var(--card));
+    color: var(--primary);
+  }
 }
 
-.service-panel__ring {
-  display: grid;
-  width: 4.5rem;
-  height: 4.5rem;
-  place-items: center;
-  border-radius: 999px;
-  border: 1px solid color-mix(in oklch, var(--primary) 28%, var(--border));
-  background: var(--card);
+@layer components {
+  .marquee {
+    display: flex;
+    overflow: hidden;
+    mask-image: linear-gradient(to left, transparent, #000 10%, #000 90%, transparent);
+  }
+  .marquee-track {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2rem;
+    padding-inline-end: 2rem;
+    animation: marquee-scroll 38s linear infinite;
+  }
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .marquee-track {
+      animation: none;
+    }
+  }
 }
 
-.service-panel--detail .service-panel__ring {
-  width: 5.5rem;
-  height: 5.5rem;
-}
+/* RTL: content flows toward the left, so the band drifts rightward. */
+@keyframes marquee-scroll {
+  to {
+    transform: translateX(100%);
+  }
 }

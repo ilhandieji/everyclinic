@@ -2,12 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { Prisma } from "@/app/generated/prisma/client";
-import { currentPhysician } from "@/lib/access";
+import { createAction } from "@/lib/action/create-action";
+import { assertPhysician } from "@/lib/access";
+import { ConflictError, ForbiddenError, userFacingIssue, ValidationError } from "@/lib/errors";
 import prisma from "@/lib/prisma";
 import { removeImage } from "@/lib/storage";
 import { serviceFormSchema } from "@/lib/validators/site";
-import type { ActionState } from "@/lib/actions/state";
+
+const SAVE_FAILED = "ذخیره خدمت انجام نشد.";
 
 function revalidateServices(id?: string) {
   revalidatePath("/", "layout");
@@ -30,7 +32,7 @@ function readServiceForm(formData: FormData) {
     }
   }
 
-  return serviceFormSchema.safeParse({
+  const parsed = serviceFormSchema.safeParse({
     title: formData.get("title"),
     description: formData.get("description"),
     priceMin: formData.get("priceMin") ?? "",
@@ -40,54 +42,54 @@ function readServiceForm(formData: FormData) {
     sortOrder: formData.get("sortOrder") ?? "0",
     sections,
   });
+  if (!parsed.success) {
+    throw new ValidationError(userFacingIssue(parsed.error));
+  }
+  return parsed.data;
 }
 
-async function ownedService(serviceId: string) {
-  const physician = await currentPhysician();
-  if (!physician) {
-    return null;
-  }
+async function assertOwnedService(serviceId: string) {
+  const physician = await assertPhysician();
   const service = await prisma.medicalService.findFirst({
     where: { id: serviceId, physicianProfileId: physician.id },
     select: { id: true, imageKey: true },
   });
   if (!service) {
-    return null;
+    throw new ForbiddenError();
   }
-  return { physician, service };
+  return service;
 }
 
-export async function createService(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const physician = await currentPhysician();
-  if (!physician) {
-    return { ok: false, error: "اجازه این کار را ندارید." };
+/** Deletes a stored image once no service or profile photo references it. */
+async function removeImageIfUnused(key: string) {
+  const [services, photos] = await Promise.all([
+    prisma.medicalService.count({ where: { imageKey: key } }),
+    prisma.physicianProfile.count({ where: { photoKey: key } }),
+  ]);
+  if (services + photos === 0) {
+    await removeImage(key);
   }
+}
 
-  const parsed = readServiceForm(formData);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "اطلاعات نامعتبر است.",
-    };
-  }
+export const createService = createAction({
+  name: "service.create",
+  failure: SAVE_FAILED,
+  handler: async (formData) => {
+    const physician = await assertPhysician();
+    const data = readServiceForm(formData);
 
-  let created: { id: string };
-  try {
-    created = await prisma.medicalService.create({
+    const created = await prisma.medicalService.create({
       data: {
         physicianProfileId: physician.id,
-        title: parsed.data.title,
-        description: parsed.data.description,
-        priceMin: parsed.data.priceMin,
-        priceMax: parsed.data.priceMax,
-        currencyLabel: parsed.data.currencyLabel,
-        published: parsed.data.published,
-        sortOrder: parsed.data.sortOrder,
+        title: data.title,
+        description: data.description,
+        priceMin: data.priceMin,
+        priceMax: data.priceMax,
+        currencyLabel: data.currencyLabel,
+        published: data.published,
+        sortOrder: data.sortOrder,
         sections: {
-          create: parsed.data.sections.map((section, index) => ({
+          create: data.sections.map((section, index) => ({
             title: section.title,
             body: section.body,
             sortOrder: index,
@@ -96,54 +98,37 @@ export async function createService(
       },
       select: { id: true },
     });
-  } catch {
-    console.error("service save failed");
-    return { ok: false, error: "ذخیره خدمت انجام نشد." };
-  }
 
-  revalidateServices(created.id);
-  redirect(`/manage/services/${created.id}`);
-}
+    revalidateServices(created.id);
+    redirect(`/manage/services/${created.id}`);
+  },
+});
 
-export async function updateService(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const serviceId = String(formData.get("id") ?? "");
-  const owned = await ownedService(serviceId);
-  if (!owned) {
-    return { ok: false, error: "اجازه این کار را ندارید." };
-  }
+export const updateService = createAction({
+  name: "service.update",
+  failure: SAVE_FAILED,
+  handler: async (formData) => {
+    const service = await assertOwnedService(String(formData.get("id") ?? ""));
+    const data = readServiceForm(formData);
 
-  const parsed = readServiceForm(formData);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "اطلاعات نامعتبر است.",
-    };
-  }
-
-  try {
     await prisma.$transaction(async (tx) => {
       await tx.medicalService.update({
-        where: { id: owned.service.id },
+        where: { id: service.id },
         data: {
-          title: parsed.data.title,
-          description: parsed.data.description,
-          priceMin: parsed.data.priceMin,
-          priceMax: parsed.data.priceMax,
-          currencyLabel: parsed.data.currencyLabel,
-          published: parsed.data.published,
-          sortOrder: parsed.data.sortOrder,
+          title: data.title,
+          description: data.description,
+          priceMin: data.priceMin,
+          priceMax: data.priceMax,
+          currencyLabel: data.currencyLabel,
+          published: data.published,
+          sortOrder: data.sortOrder,
         },
       });
-      await tx.serviceSection.deleteMany({
-        where: { serviceId: owned.service.id },
-      });
-      if (parsed.data.sections.length > 0) {
+      await tx.serviceSection.deleteMany({ where: { serviceId: service.id } });
+      if (data.sections.length > 0) {
         await tx.serviceSection.createMany({
-          data: parsed.data.sections.map((section, index) => ({
-            serviceId: owned.service.id,
+          data: data.sections.map((section, index) => ({
+            serviceId: service.id,
             title: section.title,
             body: section.body,
             sortOrder: index,
@@ -151,95 +136,53 @@ export async function updateService(
         });
       }
     });
-  } catch {
-    console.error("service save failed");
-    return { ok: false, error: "ذخیره خدمت انجام نشد." };
-  }
 
-  revalidateServices(owned.service.id);
-  return { ok: true };
-}
+    revalidateServices(service.id);
+  },
+});
 
-export async function removeServiceImage(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const serviceId = String(formData.get("id") ?? "");
-  const owned = await ownedService(serviceId);
-  if (!owned) {
-    return { ok: false, error: "اجازه این کار را ندارید." };
-  }
-  const key = owned.service.imageKey;
-  if (!key) {
-    return { ok: true };
-  }
+export const removeServiceImage = createAction({
+  name: "service.removeImage",
+  failure: "حذف تصویر انجام نشد.",
+  handler: async (formData) => {
+    const service = await assertOwnedService(String(formData.get("id") ?? ""));
+    const key = service.imageKey;
+    if (!key) {
+      return;
+    }
 
-  try {
     await prisma.medicalService.update({
-      where: { id: owned.service.id },
+      where: { id: service.id },
       data: { imageKey: null },
     });
+    await removeImageIfUnused(key);
 
-    const [services, photos] = await Promise.all([
-      prisma.medicalService.count({ where: { imageKey: key } }),
-      prisma.physicianProfile.count({ where: { photoKey: key } }),
-    ]);
-    if (services + photos === 0) {
-      await removeImage(key);
-    }
-  } catch {
-    console.error("service image remove failed");
-    return { ok: false, error: "حذف تصویر انجام نشد." };
-  }
+    revalidateServices(service.id);
+  },
+});
 
-  revalidateServices(owned.service.id);
-  return { ok: true };
-}
+export const deleteService = createAction({
+  name: "service.delete",
+  failure: "حذف خدمت انجام نشد.",
+  prismaMessages: { P2003: "این خدمت را نمی‌توان حذف کرد." },
+  handler: async (formData) => {
+    const service = await assertOwnedService(String(formData.get("id") ?? ""));
 
-export async function deleteService(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const serviceId = String(formData.get("id") ?? "");
-  const owned = await ownedService(serviceId);
-  if (!owned) {
-    return { ok: false, error: "اجازه این کار را ندارید." };
-  }
-
-  const requests = await prisma.serviceRequest.count({
-    where: { serviceId: owned.service.id },
-  });
-  if (requests > 0) {
-    return {
-      ok: false,
-      error: "این خدمت درخواست دارد و حذف نمی‌شود. نمایش عمومی را خاموش کنید.",
-    };
-  }
-
-  try {
-    await prisma.medicalService.delete({ where: { id: owned.service.id } });
-  } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2003"
-    ) {
-      return { ok: false, error: "این خدمت را نمی‌توان حذف کرد." };
-    }
-    throw error;
-  }
-
-  if (owned.service.imageKey) {
-    const stillUsed = await prisma.medicalService.count({
-      where: { imageKey: owned.service.imageKey },
+    const requests = await prisma.serviceRequest.count({
+      where: { serviceId: service.id },
     });
-    const photoUsed = await prisma.physicianProfile.count({
-      where: { photoKey: owned.service.imageKey },
-    });
-    if (stillUsed + photoUsed === 0) {
-      await removeImage(owned.service.imageKey);
+    if (requests > 0) {
+      throw new ConflictError(
+        "این خدمت درخواست دارد و حذف نمی‌شود. نمایش عمومی را خاموش کنید.",
+      );
     }
-  }
 
-  revalidateServices(owned.service.id);
-  redirect("/manage/services");
-}
+    await prisma.medicalService.delete({ where: { id: service.id } });
+    if (service.imageKey) {
+      await removeImageIfUnused(service.imageKey);
+    }
+
+    revalidateServices(service.id);
+    redirect("/manage/services");
+  },
+});

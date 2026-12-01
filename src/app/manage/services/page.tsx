@@ -9,7 +9,7 @@ import { ServiceForm } from "@/components/site/service-form";
 import { createService } from "@/lib/actions/services";
 import { currentPhysician } from "@/lib/access";
 import { Badge } from "@/components/ui/badge";
-import { ServiceIcon, serviceTileClass } from "@/components/site/service-icon";
+import { ServiceIcon } from "@/components/site/service-icon";
 import prisma from "@/lib/prisma";
 
 async function ManageServices() {
@@ -53,7 +53,7 @@ async function ManageServices() {
                   href={`/manage/services/${service.id}`}
                   className="focus-ring flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/60"
                 >
-                  <span className={`service-tile size-9 shrink-0 ${serviceTileClass(service.title)}`}>
+                  <span className="service-tile size-9 shrink-0">
                     <ServiceIcon title={service.title} className="size-5" />
                   </span>
                   <span className="min-w-0 flex-1 text-sm font-medium leading-snug">

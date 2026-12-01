@@ -106,10 +106,10 @@ export function AuthCard({
   const alternateAction = isLogin ? "ثبت‌نام" : "ورود";
 
   return (
-    <div className="w-full max-w-sm rounded-lg border border-border bg-card p-6 text-card-foreground shadow-sm">
-      <div className="mb-5 flex flex-col gap-1">
-        <h1 className="text-xl font-semibold text-foreground">{title}</h1>
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
+    <div className="w-full max-w-md text-card-foreground">
+      <div className="mb-7 flex flex-col gap-1.5">
+        <h1 className="font-display text-4xl font-semibold text-foreground">{title}</h1>
+        <p className="text-muted-foreground">{subtitle}</p>
       </div>
 
       <form method="post" onSubmit={handleSubmit} noValidate>
@@ -156,12 +156,13 @@ export function AuthCard({
 
           <Field>
             <FieldLabel htmlFor="auth-password">رمز عبور</FieldLabel>
-            <div className="flex items-center gap-2">
+            <div className="relative">
               <Input
                 id="auth-password"
                 name="password"
                 type={showPassword ? "text" : "password"}
                 autoComplete={isLogin ? "current-password" : "new-password"}
+                className="pr-12"
                 required
                 dir="ltr"
                 lang="en"
@@ -170,9 +171,9 @@ export function AuthCard({
               />
               <Button
                 type="button"
-                variant="outline"
-                size="icon"
-                className="shrink-0"
+                variant="ghost"
+                size="icon-sm"
+                className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground"
                 aria-label={showPassword ? "پنهان کردن رمز" : "نمایش رمز"}
                 onClick={() => setShowPassword((current) => !current)}
               >
@@ -184,12 +185,13 @@ export function AuthCard({
           {!isLogin ? (
             <Field>
               <FieldLabel htmlFor="auth-confirm-password">تکرار رمز عبور</FieldLabel>
-              <div className="flex items-center gap-2">
+              <div className="relative">
                 <Input
                   id="auth-confirm-password"
                   name="confirmPassword"
                   type={showConfirmPassword ? "text" : "password"}
                   autoComplete="new-password"
+                  className="pr-12"
                   required
                   dir="ltr"
                   lang="en"
@@ -198,9 +200,9 @@ export function AuthCard({
                 />
                 <Button
                   type="button"
-                  variant="outline"
-                  size="icon"
-                  className="shrink-0"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground"
                   aria-label={showConfirmPassword ? "پنهان کردن تکرار رمز" : "نمایش رمز"}
                   onClick={() => setShowConfirmPassword((current) => !current)}
                 >
@@ -226,8 +228,8 @@ export function AuthCard({
             </p>
           )}
 
-          <Button type="submit" disabled={isLoading} className="w-full">
-            {isLoading ? "در حال انجام" : submitLabel}
+          <Button type="submit" size="lg" disabled={isLoading} className="w-full">
+            {isLoading ? "لطفاً صبر کنید…" : submitLabel}
           </Button>
 
           <p className="text-sm text-muted-foreground">

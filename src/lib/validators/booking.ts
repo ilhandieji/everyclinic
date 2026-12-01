@@ -86,3 +86,23 @@ export const exactVisitTimeSchema = z
     time: clockSchema,
   })
   .strict();
+
+export const REQUEST_OUTCOMES = ["completed", "no_show"] as const;
+
+export const requestOutcomeSchema = z
+  .object({
+    id: z.string().trim().min(1).max(64),
+    outcome: z.enum(REQUEST_OUTCOMES, { error: "نتیجهٔ ویزیت نامعتبر است." }),
+  })
+  .strict();
+
+/** A booking the physician records for a patient who called or walked in. */
+export const walkInRequestSchema = z
+  .object({
+    patientProfileId: z.string().trim().min(1, "بیمار را انتخاب کنید.").max(64),
+    serviceId: z.string().trim().min(1, "خدمت را انتخاب کنید.").max(64),
+    bookingWindowId: z.string().trim().min(1, "بازهٔ زمانی را انتخاب کنید.").max(64),
+    time: z.union([z.literal(""), clockSchema]),
+    note: z.string().trim().max(2000, "توضیح طولانی است."),
+  })
+  .strict();

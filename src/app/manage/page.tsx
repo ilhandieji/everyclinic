@@ -1,87 +1,170 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
-import { CalendarDays, Inbox, Stethoscope, Users, UserRound } from "lucide-react";
+import { ArrowLeft, Bell, CalendarClock, Inbox, Users } from "lucide-react";
+import { siteShellClass } from "@/components/layout/site-shell";
+import { OutcomeButtons } from "@/components/manage/outcome-buttons";
+import { WalkInDialog } from "@/components/manage/walk-in-dialog";
+import { WeeklyChart } from "@/components/manage/weekly-chart";
+import { Stagger, StaggerItem } from "@/components/motion/reveal";
+import { StatusBadge, type RequestStatus } from "@/components/site/status-badge";
+import { Button } from "@/components/ui/button";
 import { currentPhysician } from "@/lib/access";
-import { PageHeader } from "@/components/layout/page-header";
-import { SiteLoading, SiteShell } from "@/components/layout/site-shell";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { loadDashboard, loadWalkInOptions } from "@/lib/physician-schedule";
+import { formatFaClock, formatFaDate, formatFaTime, parseTehranDateTime } from "@/lib/tehran";
+import { cn } from "@/lib/utils";
 
-const links = [
-  {
-    href: "/manage/profile",
-    title: "پروفایل عمومی",
-    description: "نام، معرفی و تصویر صفحهٔ اصلی سایت",
-    icon: UserRound,
-  },
-  {
-    href: "/manage/services",
-    title: "خدمات",
-    description: "افزودن، ویرایش و نمایش خدمات پزشکی",
-    icon: Stethoscope,
-  },
-  {
-    href: "/manage/schedule",
-    title: "زمان‌بندی",
-    description: "روزها و بازه‌های ساعت برای رزرو بیمار",
-    icon: CalendarDays,
-  },
-  {
-    href: "/manage/requests",
-    title: "درخواست‌های رزرو",
-    description: "بررسی و پذیرش یا رد درخواست بیماران",
-    icon: Inbox,
-  },
-  {
-    href: "/manage/patients",
-    title: "بیماران",
-    description: "فهرست بیمارانی که رابطهٔ مراقبت با آن‌ها ثبت شده است",
-    icon: Users,
-  },
-] as const;
+export const metadata: Metadata = { title: "داشبورد" };
 
-async function ManageHub() {
+function Stat({ icon, label, value, href, tone = "default" }: { icon: ReactNode; label: string; value: number; href: string; tone?: "default" | "alert" }) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "group flex flex-col gap-4 rounded-3xl border p-5 transition-[transform,box-shadow] duration-500 ease-out-expo hover:-translate-y-1 hover:shadow-soft",
+        tone === "alert" && value > 0 ? "border-primary/40 bg-secondary" : "border-border bg-card",
+      )}
+    >
+      <span className="flex items-center justify-between text-muted-foreground">
+        <span className="text-sm">{label}</span>
+        {icon}
+      </span>
+      <span className="tabular font-display text-5xl leading-none font-semibold">{value.toLocaleString("fa-IR")}</span>
+    </Link>
+  );
+}
+
+function Panel({ title, action, children, className }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={cn("flex flex-col gap-5 rounded-3xl border border-border bg-card p-6", className)}>
+      <header className="flex items-center justify-between gap-3">
+        <h2 className="text-subtitle">{title}</h2>
+        {action}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+async function Dashboard() {
   await connection();
   const physician = await currentPhysician();
   if (!physician) {
     redirect("/");
   }
+  const [data, walkIn] = await Promise.all([loadDashboard(physician), loadWalkInOptions(physician.id)]);
+  const todayLabel = formatFaDate(parseTehranDateTime(data.today, "12:00") ?? new Date());
 
   return (
-    <SiteShell className="flex flex-col gap-6">
-      <PageHeader
-        title="مدیریت مطب"
-        lede="از اینجا بخش‌های مختلف پنل پزشک را باز کنید."
-      />
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {links.map((item) => {
-          const Icon = item.icon;
-          return (
-          <li key={item.href}>
-            <Link href={item.href} className="focus-ring block h-full rounded-lg">
-              <Card className="h-full transition-colors hover:bg-muted/60">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base">
-                    <Icon aria-hidden className="size-4 shrink-0 text-primary" />
-                    {item.title}
-                  </CardTitle>
-                  <CardDescription>{item.description}</CardDescription>
-                </CardHeader>
-              </Card>
-            </Link>
-          </li>
-          );
-        })}
-      </ul>
-    </SiteShell>
+    <div className={cn(siteShellClass, "flex flex-col gap-8 py-10")}>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <p className="text-muted-foreground">{todayLabel}</p>
+          <h1 className="font-display text-[clamp(2rem,1.5rem+1.6vw,2.8rem)] leading-tight font-semibold">
+            سلام، {physician.displayName ?? "دکتر"}
+          </h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <WalkInDialog options={walkIn} />
+          <Button asChild variant="outline">
+            <Link href="/manage/calendar">تقویم هفته</Link>
+          </Button>
+        </div>
+      </header>
+
+      <Stagger className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StaggerItem>
+          <Stat icon={<Inbox className="size-5" aria-hidden />} label="درخواست در انتظار" value={data.pending} href="/manage/requests" tone="alert" />
+        </StaggerItem>
+        <StaggerItem>
+          <Stat icon={<CalendarClock className="size-5" aria-hidden />} label="ویزیت‌های امروز" value={data.agenda.length} href="/manage/calendar" />
+        </StaggerItem>
+        <StaggerItem>
+          <Stat icon={<Users className="size-5" aria-hidden />} label="بیماران تحت مراقبت" value={data.activePatients} href="/manage/patients" />
+        </StaggerItem>
+        <StaggerItem>
+          <Stat icon={<Bell className="size-5" aria-hidden />} label="اعلان خوانده‌نشده" value={data.unread} href="/notifications" />
+        </StaggerItem>
+      </Stagger>
+
+      <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+        <Panel
+          title="برنامهٔ امروز"
+          action={<span className="text-sm text-muted-foreground">{data.upcomingCount.toLocaleString("fa-IR")} نوبت پیش رو</span>}
+        >
+          {data.agenda.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-border p-6 text-center text-muted-foreground">برای امروز نوبتی ثبت نشده است.</p>
+          ) : (
+            <ol className="flex flex-col">
+              {data.agenda.map((item) => (
+                <li key={item.id} className="grid grid-cols-[5.5rem_1fr] gap-4 border-b border-dashed border-border py-4 last:border-b-0 sm:grid-cols-[6.5rem_1fr_auto] sm:items-center">
+                  <span className="tabular font-display text-xl text-primary">
+                    {item.exactVisitAt
+                      ? formatFaTime(item.exactVisitAt)
+                      : item.window
+                        ? `${formatFaClock(item.window.startTime)}`
+                        : "—"}
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <Link href={`/manage/patients/${item.patientProfileId}`} className="truncate font-medium hover:text-primary">
+                      {item.patientName}
+                    </Link>
+                    <span className="truncate text-sm text-muted-foreground">{item.serviceTitle}</span>
+                  </span>
+                  <span className="col-span-2 sm:col-span-1">
+                    {item.status === "accepted" ? <OutcomeButtons requestId={item.id} /> : <StatusBadge status={item.status as RequestStatus} />}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Panel>
+
+        <div className="flex flex-col gap-6">
+          <Panel title="درخواست‌ها در ۸ هفتهٔ اخیر">
+            <WeeklyChart counts={data.weekly} label="تعداد درخواست در هفته" />
+          </Panel>
+          <Panel
+            title="تازه‌ترین درخواست‌ها"
+            action={
+              <Link href="/manage/requests" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
+                همه
+                <ArrowLeft className="size-4" aria-hidden />
+              </Link>
+            }
+          >
+            {data.recent.length === 0 ? (
+              <p className="text-muted-foreground">هنوز درخواستی نرسیده است.</p>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {data.recent.map((item) => (
+                  <li key={item.id} className="flex items-center justify-between gap-3">
+                    <span className="flex min-w-0 flex-col">
+                      <Link href={`/manage/patients/${item.patientProfileId}`} className="truncate font-medium hover:text-primary">
+                        {item.patientName}
+                      </Link>
+                      <span className="truncate text-sm text-muted-foreground">
+                        {item.serviceTitle} · {formatFaDate(item.createdAt)}
+                      </span>
+                    </span>
+                    <StatusBadge status={item.status as RequestStatus} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </div>
+      </div>
+    </div>
   );
 }
 
-export default function ManagePage() {
+export default function ManageHome() {
   return (
-    <Suspense fallback={<SiteLoading label="در حال بارگذاری مدیریت…" />}>
-      <ManageHub />
+    <Suspense fallback={<div className={cn(siteShellClass, "py-10 text-muted-foreground")}>در حال بارگذاری داشبورد…</div>}>
+      <Dashboard />
     </Suspense>
   );
 }

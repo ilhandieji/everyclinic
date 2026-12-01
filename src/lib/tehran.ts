@@ -135,3 +135,8 @@ export function formatFaClock(hhmm: string): string {
     minute: "2-digit",
   });
 }
+
+/** Clock time in Tehran, e.g. «۱۰:۳۰». */
+export function formatFaTime(date: Date): string {
+  return date.toLocaleTimeString("fa-IR", { timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit" });
+}

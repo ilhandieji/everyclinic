@@ -9,18 +9,20 @@
 - نام: `store` (تغییر نام بسته/مخزن تصمیم باز است)
 - معماری: **A تطبیق‌یافته** — Next.js 16 App Router + Server Actions + Prisma 7 + PostgreSQL، بدون لایه‌ی `src/services`
 - دامنه: سکوی فارسی و RTL پزشک–بیمار: سایت عمومی پزشک، خدمات پزشکی، درخواست رزرو، رابطه‌ی درمان، نسخه و سابقه‌ی دارو، یادآور پیگیری، اعلان درون‌برنامه‌ای. **فروشگاه نیست.**
-- مرجع‌ها: دامنه و تصمیم‌های باز [docs/ai/domain-model.md](docs/ai/domain-model.md) · نقشه‌ی پوشه‌ها [docs/architecture.md](docs/architecture.md) · طراحی قفل‌شده [DESIGN.md](DESIGN.md) · محصول [PRODUCT.md](PRODUCT.md) · ارتقا [docs/roadmap.md](docs/roadmap.md)
+- مرجع‌ها: دامنه و تصمیم‌های باز [docs/ai/domain-model.md](docs/ai/domain-model.md) · نقشه‌ی پوشه‌ها [docs/architecture.md](docs/architecture.md) · طراحی [DESIGN.md](DESIGN.md) و brief لندینگ `.impeccable/surfaces/` · محصول [PRODUCT.md](PRODUCT.md) · ارتقا [docs/roadmap.md](docs/roadmap.md)
 - منبع حقیقت نسخه‌ها: `package.json` + `pnpm-lock.yaml` (جدول نسخه اینجا نگه داشته نمی‌شود). مدیر بسته فقط `pnpm`.
 
 ## ۱. رابطه با master prompt
 
 | وضعیت | موارد |
 |---|---|
-| **اعمال می‌شود** (برای کد جدید و هنگام بازسازی) | کلاس‌های `AppError` + نگاشت مرکزی خطای Prisma؛ wrapper یکسان برای actionها (auth + Zod + خطا + لاگ) که خروجی آن همان `ActionState` فعلی است؛ لاگ `pino` با redact؛ جدول `AuditLog` برای نوشتن‌های بالینی، مالی و تنظیمات؛ اعتبارسنجی `env` با Zod؛ هر سرویس خارجی پشت یک interface؛ پرداخت: مبلغ به **ریال** و عدد صحیح، رکورد `Payment` با `PENDING/PAID/FAILED`، `verify` idempotent، درگاه‌ها **ZarinPal و Jibit**؛ پیامک: **sms.ir**؛ رنگ‌ها فقط از CSS variables؛ چک‌لیست تحویل (بخش ۹) |
+| **اعمال شده** | `AppError` و زیرکلاس‌ها + `mapPrismaError` در `src/lib/errors.ts`؛ wrapper `createAction` در `src/lib/action/` برای همه‌ی actionهای فرم (خروجی همان `ActionState`)؛ اعتبارسنجی env با Zod در `src/lib/env.ts`؛ `StorageProvider` در `src/lib/storage.ts`؛ قاعده‌ی ESLint برای مرز importها |
+| **اعمال می‌شود** (برای کد جدید) | هر سرویس خارجی پشت یک interface؛ پرداخت: مبلغ به **ریال** و عدد صحیح، رکورد `Payment` با `PENDING/PAID/FAILED`، `verify` idempotent، درگاه‌ها **ZarinPal و Jibit**؛ پیامک: **sms.ir**؛ رنگ‌ها فقط از CSS variables؛ چک‌لیست تحویل (بخش ۹) |
 | **تطبیق داده می‌شود** | آداپترها **آبجکت/تابع** هستند، نه class و نه DI container. Prisma در page (server)، route handler و action مجاز است؛ در client component و `components/ui` ممنوع. Storage پشت `StorageProvider`: آداپتر فعلی دیسک محلی، Arvan S3 آداپتر بعدی. قیمت خدمات `BIGINT` است (سقف `1000000000000`). |
+| **اعمال نمی‌شود** (تصمیم کاربر، 2026-11-30) | لاگ ساختاریافته (`pino`) و جدول `AuditLog`. لاگ فقط همان `console.error` با نام رویداد ثابت. نوشتن بالینی با فیلدهای author و زمان روی خود رکورد ردیابی می‌شود. |
 | **فعلاً نه** (هر کدام milestone جدا با تأیید) | RBAC و permission keys (فعلاً پزشک = داشتن `PhysicianProfile`)؛ ورود OTP موبایل (NextAuth credentials حفظ می‌شود)؛ blog-kit و StaticPage/SiteSetting؛ Media Library کامل؛ لایه‌ی `src/services`. |
 
-نصب هر پکیج جدید (pino، SDK درگاه، sms، S3، ...) فقط با توضیح و تأیید کاربر.
+نصب هر پکیج جدید (SDK درگاه، sms، S3، ...) فقط با توضیح و تأیید کاربر.
 
 ## ۲. دامنه‌ی پزشکی
 
@@ -44,8 +46,9 @@
 ## ۴. معماری و importها
 
 - `src/app/` routeها · `src/components/ui/` primitiveها (بدون action، Prisma، next-auth) · `src/components/site/` UI سایت پزشک (action و Zod مجاز، Prisma ممنوع) · `layout/`، `auth/`، `providers/`
-- `src/lib/actions/` server actionها (نوع نتیجه `ActionState` در `state.ts`) · `src/lib/validators/` Zod (بدون Prisma/React) · `access.ts`، `auth.ts`، `prisma.ts`، `physician-site.ts` (`findPublicPhysician`)، `money.ts` (`displayPrices`)، `storage.ts`/`uploads.ts`
-- client component هرگز `prisma.ts`، `auth.ts`، `storage.ts` یا `physician-site.ts` را import نمی‌کند.
+- `src/lib/actions/` server actionها (نوع نتیجه `ActionState` در `state.ts`). هر action فرم با `createAction({ name, failure, prismaMessages?, handler })` ساخته می‌شود. handler برای خطای مورد انتظار `AppError` می‌اندازد (`assertPhysician`/`assertUser`/`assertPhysicianPatient` از `access.ts`، `parseInput` از `errors.ts`، `ConflictError`, ...) و `redirect()` داخل آن مجاز است. try/catch و `console.error` دستی در action ننویس. · `src/lib/validators/` Zod (بدون Prisma/React) · `access.ts`، `auth.ts`، `prisma.ts`، `physician-site.ts` (`findPublicPhysician`)، `money.ts` (`displayPrices`)، `storage.ts`/`uploads.ts`
+- client component هرگز `prisma.ts`، `auth.ts`، `access.ts`، `storage.ts`، `env.ts` یا `physician-site.ts` را import نمی‌کند (ESLint برای `components/site` و `components/ui` اجباری‌اش کرده؛ `components/ui` اجازه‌ی import action هم ندارد).
+- env فقط از `serverEnv()` در `src/lib/env.ts` خوانده شود؛ متغیر جدید = افزودن به schema آن و `.env.example`.
 - با `cacheComponents` فعال، خواندن cookies/headers/DB در سرور `connection()` از `next/server` را صدا می‌زند؛ بخش داینامیک داخل `<Suspense>`.
 - قیمت به‌صورت `number` و فقط از طریق `displayPrices` وارد client component می‌شود.
 - فایل‌ها kebab-case؛ barrel `index.ts` برای هر پوشه نساز؛ پوشه‌ی `features/` نساز.
@@ -71,10 +74,11 @@
 
 - `lang="fa-IR"` و `dir="rtl"`؛ RTL از ابتدا با CSS منطقی (`ms-/me-/ps-/pe-`، `inset-inline`، `text-start`). `row-reverse` برای جهت ممنوع. متن لاتین/عدد/تلفن/ایمیل در span با `dir="ltr"`.
 - همه‌ی متن‌های کاربر به فارسی طبیعی. فونت: Vazirmatn Variable (فارسی) + Inter Variable (فقط لاتین با `lang="en"`) از Fontsource.
-- قبل از تغییر UI عمومی یا مدیریت خدمات `DESIGN.md` را بخوان و توکن‌هایش را نگه دار. رنگ معنایی فقط در `src/app/globals.css`؛ منبع رنگ دوم نساز. عرض محتوا `80rem` مشترک.
-- پایه shadcn (`components.json`: `radix-lyra`، `mist`، Lucide، `rtl: true`) در `src/components/ui`. Radix Themes فقط در حد استفاده‌ی فعلی؛ design system موازی روی آن نساز. قبل از ساخت primitive جدید، موجودها را ببین.
+- دنیای بصری (به خواست کاربر، ۱۴۰۵/۰۹/۱۰): پاک و آبی‌سبز، نه قهوه‌ای یا قرمز. طاق (کلاس `arch`)، نوار فیروزه‌ای (`bg-clay` — نام توکن تاریخی است، رنگش teal است)، جوهر دریایی (`bg-ink`)، رنگ دوم بنفش‌آبی iris (توکن تاریخی `tile`، با `tile-deep`/`tile-soft`؛ به خواست کاربر ۱۴۰۵/۰۹/۱۰ برای زنده‌تر شدن و خروج از تک‌رنگی)، تم روشن با نوار گرادیان teal→iris (`bg-brand-gradient`)، زمینهٔ aurora (`bg-aurora`، `bg-aurora-soft`) و شبکهٔ نقطه‌ای (`bg-dots` + `mask-fade`)، دکمهٔ `variant="gradient"` برای CTA اصلی، presetها `teal/sage/ocean/mint` (هر کدام جفت رنگ دوم خودش)، فونت display Markazi Text (`font-display`، `text-display/title/subtitle`). رنگ فقط از توکن‌های `src/app/globals.css`؛ preset تم با `data-theme` روی `<html>`. منبع رنگ دوم نساز. عرض محتوا `80rem` مشترک. asset و متن پیش‌فرض تخصص فقط در `src/branding/`.
+- حرکت با `framer-motion` از `src/components/motion/` (`Reveal`، `Stagger`، `ArchReveal`، `ScrollLine`، `Marquee`)؛ محتوا هرگز کاملاً پنهان شروع نمی‌شود و `prefers-reduced-motion` رعایت می‌شود.
+- پایه shadcn (`components.json`: `radix-lyra`، `mist`، Lucide، `rtl: true`) در `src/components/ui`. Radix Themes و styled-components حذف شده‌اند؛ دوباره اضافه نکن. قبل از ساخت primitive جدید، موجودها را ببین.
 - کیفیت: HTML معنایی، کیبورد و focus قابل‌مشاهده، label، حالت‌های loading/empty/error/success/تأیید حذف، واکنش‌گرا در موبایل/تبلت/دسکتاپ، کنتراست ≥ ۴٫۵:۱، `prefers-reduced-motion`.
-- بدون UI «هوش مصنوعی‌وار»: گرادیان/glow/glass بی‌دلیل، کارت تودرتو، ایموجی به‌جای آیکون، آمار/بیمار/نظر/خدمت ساختگی. تنها حرکت تزئینی گرافیک hero است. افکت `auth-card.tsx` را کپی نکن.
+- بدون UI «هوش مصنوعی‌وار»: گرادیان/glow/glass بی‌دلیل، کارت تودرتو، ایموجی به‌جای آیکون، آمار/بیمار/نظر/خدمت ساختگی. حرکت یک زبان واحد دارد (ورود از پایین، باز شدن طاق، خط پیمایش)، نه افکت پراکنده روی هر عنصر.
 - کارت خدمت یک `Button` واقعی به `/services/[id]` با «درخواست رزرو» دارد؛ مدت، تعداد بیمار یا قیمت ساختگی نشان نده. متن «فروشگاه» برنگردد.
 - واحد پول نمایشی از `currencyLabel` هر خدمت؛ تقویم یا کتابخانه‌ی i18n بدون تأیید اضافه نشود.
 
@@ -96,7 +100,7 @@
 چک‌لیست:
 - [ ] authorization سمت سرور و scope با id خود کاربر
 - [ ] ورودی با Zod روی سرور
-- [ ] نوشتن بالینی/مالی author و زمان (و پس از ساخت `AuditLog`، رکورد audit) دارد
+- [ ] نوشتن بالینی/مالی author و زمان دارد
 - [ ] migration جدید، بدون حذف constraintهای SQL
 - [ ] متن، رنگ و لوگوی قابل‌تنظیم هاردکد نشده؛ RTL و فارسی طبیعی
 - [ ] کامپوننت اختصاصی کنار page و مشترک در `components/`

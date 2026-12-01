@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { currentUser, requirePhysicianPatient } from "@/lib/access";
+import { createAction } from "@/lib/action/create-action";
+import { assertModule, assertPhysicianPatient, assertUser } from "@/lib/access";
+import { ConflictError, ForbiddenError, parseInput, ValidationError } from "@/lib/errors";
 import prisma from "@/lib/prisma";
-import type { ActionState } from "@/lib/actions/state";
 import {
   insertNotification,
   notificationDedupeKey,
@@ -13,49 +14,47 @@ import {
   prescriptionFormSchema,
 } from "@/lib/validators/clinical";
 
+const INACTIVE = "این نسخه دیگر فعال نیست.";
+
 function revalidateCare(patientProfileId: string) {
   revalidatePath("/care");
   revalidatePath("/notifications");
   revalidatePath(`/manage/patients/${patientProfileId}`);
 }
 
-export async function createPrescription(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const user = await currentUser();
-  const parsed = prescriptionFormSchema.safeParse({
-    patientProfileId: formData.get("patientProfileId"),
-    medicationName: formData.get("medicationName"),
-    dosage: formData.get("dosage"),
-    frequency: formData.get("frequency"),
-    notes: formData.get("notes") ?? "",
-    startDate: formData.get("startDate"),
-    renewsId: formData.get("renewsId") || undefined,
-  });
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "اطلاعات نامعتبر است.",
-    };
-  }
-  const scoped = await requirePhysicianPatient(parsed.data.patientProfileId);
-  if (!user || !scoped) {
-    return { ok: false, error: "اجازه این کار را ندارید." };
-  }
+/** Civil date (yyyy-mm-dd) at Tehran midnight, or null when invalid. */
+function tehranMidnight(civil: string): Date | null {
+  const date = new Date(`${civil}T00:00:00+03:30`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
 
-  const startDate = new Date(`${parsed.data.startDate}T00:00:00+03:30`);
-  if (Number.isNaN(startDate.getTime())) {
-    return { ok: false, error: "تاریخ شروع نامعتبر است." };
-  }
+export const createPrescription = createAction({
+  name: "prescription.create",
+  failure: "نسخه ثبت نشد.",
+  handler: async (formData) => {
+    await assertModule("careRecords");
+    const user = await assertUser();
+    const data = parseInput(prescriptionFormSchema, {
+      patientProfileId: formData.get("patientProfileId"),
+      medicationName: formData.get("medicationName"),
+      dosage: formData.get("dosage"),
+      frequency: formData.get("frequency"),
+      notes: formData.get("notes") ?? "",
+      startDate: formData.get("startDate"),
+      renewsId: formData.get("renewsId") || undefined,
+    });
+    const scoped = await assertPhysicianPatient(data.patientProfileId);
+    const startDate = tehranMidnight(data.startDate);
+    if (!startDate) {
+      throw new ValidationError("تاریخ شروع نامعتبر است.");
+    }
 
-  try {
     await prisma.$transaction(async (tx) => {
       let renewsId: string | undefined;
-      if (parsed.data.renewsId) {
+      if (data.renewsId) {
         const previous = await tx.prescription.findFirst({
           where: {
-            id: parsed.data.renewsId,
+            id: data.renewsId,
             patientProfileId: scoped.patient.id,
             physicianProfileId: scoped.physician.id,
           },
@@ -65,11 +64,10 @@ export async function createPrescription(
           },
         });
         if (!previous) {
-          throw new Error("renewal-missing");
+          throw new ForbiddenError();
         }
-        const previousStatus = previous.statusEvents[0]?.status ?? "active";
-        if (previousStatus !== "active") {
-          throw new Error("renewal-inactive");
+        if ((previous.statusEvents[0]?.status ?? "active") !== "active") {
+          throw new ConflictError(INACTIVE);
         }
         renewsId = previous.id;
         await tx.medicationStatusEvent.create({
@@ -88,10 +86,10 @@ export async function createPrescription(
           patientProfileId: scoped.patient.id,
           physicianProfileId: scoped.physician.id,
           authoredByUserId: user.id,
-          medicationName: parsed.data.medicationName,
-          dosage: parsed.data.dosage,
-          frequency: parsed.data.frequency,
-          notes: parsed.data.notes.length > 0 ? parsed.data.notes : null,
+          medicationName: data.medicationName,
+          dosage: data.dosage,
+          frequency: data.frequency,
+          notes: data.notes.length > 0 ? data.notes : null,
           prescribedAt: new Date(),
           startDate,
           renewsId,
@@ -110,7 +108,7 @@ export async function createPrescription(
         actorUserId: user.id,
         category: "medication",
         title: renewsId ? "تمدید دارو" : "داروی جدید در پرونده",
-        body: parsed.data.medicationName,
+        body: data.medicationName,
         href: `/care#prescription-${prescription.id}`,
         dedupeKey: notificationDedupeKey(
           "medication",
@@ -119,82 +117,61 @@ export async function createPrescription(
         ),
       });
     });
-  } catch (error) {
-    if (error instanceof Error && error.message === "renewal-missing") {
-      return { ok: false, error: "اجازه این کار را ندارید." };
+
+    revalidateCare(scoped.patient.id);
+  },
+});
+
+export const appendMedicationStatus = createAction({
+  name: "prescription.appendStatus",
+  failure: "وضعیت دارو ثبت نشد.",
+  handler: async (formData) => {
+    await assertModule("careRecords");
+    const user = await assertUser();
+    const data = parseInput(medicationStatusFormSchema, {
+      prescriptionId: formData.get("prescriptionId"),
+      status: formData.get("status"),
+      endDate: formData.get("endDate") ?? "",
+      note: formData.get("note") ?? "",
+    });
+    const prescription = await prisma.prescription.findUnique({
+      where: { id: data.prescriptionId },
+      select: {
+        id: true,
+        patientProfileId: true,
+        physicianProfileId: true,
+        medicationName: true,
+        patient: { select: { userId: true } },
+        statusEvents: { orderBy: { occurredAt: "desc" }, take: 1 },
+      },
+    });
+    if (!prescription) {
+      throw new ForbiddenError();
     }
-    if (error instanceof Error && error.message === "renewal-inactive") {
-      return { ok: false, error: "این نسخه دیگر فعال نیست." };
+    const scoped = await assertPhysicianPatient(prescription.patientProfileId);
+    if (scoped.physician.id !== prescription.physicianProfileId) {
+      throw new ForbiddenError();
     }
-    console.error("prescription create failed");
-    return { ok: false, error: "نسخه ثبت نشد." };
-  }
+    if ((prescription.statusEvents[0]?.status ?? "active") !== "active") {
+      throw new ConflictError(INACTIVE);
+    }
 
-  revalidateCare(scoped.patient.id);
-  return { ok: true };
-}
+    let endDate: Date | null = null;
+    if (data.endDate && data.endDate.length > 0) {
+      endDate = tehranMidnight(data.endDate);
+      if (!endDate) {
+        throw new ValidationError("تاریخ پایان نامعتبر است.");
+      }
+    }
 
-export async function appendMedicationStatus(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const user = await currentUser();
-  const parsed = medicationStatusFormSchema.safeParse({
-    prescriptionId: formData.get("prescriptionId"),
-    status: formData.get("status"),
-    endDate: formData.get("endDate") ?? "",
-    note: formData.get("note") ?? "",
-  });
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "اطلاعات نامعتبر است.",
-    };
-  }
-  const prescription = await prisma.prescription.findUnique({
-    where: { id: parsed.data.prescriptionId },
-    select: {
-      id: true,
-      patientProfileId: true,
-      physicianProfileId: true,
-      medicationName: true,
-      patient: { select: { userId: true } },
-      statusEvents: { orderBy: { occurredAt: "desc" }, take: 1 },
-    },
-  });
-  const scoped = prescription
-    ? await requirePhysicianPatient(prescription.patientProfileId)
-    : null;
-  if (
-    !user ||
-    !prescription ||
-    !scoped ||
-    scoped.physician.id !== prescription.physicianProfileId
-  ) {
-    return { ok: false, error: "اجازه این کار را ندارید." };
-  }
-  const current = prescription.statusEvents[0]?.status ?? "active";
-  if (current !== "active") {
-    return { ok: false, error: "این نسخه دیگر فعال نیست." };
-  }
-
-  const endDate =
-    parsed.data.endDate && parsed.data.endDate.length > 0
-      ? new Date(`${parsed.data.endDate}T00:00:00+03:30`)
-      : null;
-  if (endDate && Number.isNaN(endDate.getTime())) {
-    return { ok: false, error: "تاریخ پایان نامعتبر است." };
-  }
-
-  try {
     await prisma.$transaction(async (tx) => {
       const event = await tx.medicationStatusEvent.create({
         data: {
           prescriptionId: prescription.id,
-          status: parsed.data.status,
+          status: data.status,
           authoredByUserId: user.id,
           endDate,
-          note: parsed.data.note.length > 0 ? parsed.data.note : null,
+          note: data.note.length > 0 ? data.note : null,
         },
         select: { id: true },
       });
@@ -202,22 +179,13 @@ export async function appendMedicationStatus(
         recipientUserId: prescription.patient.userId,
         actorUserId: user.id,
         category: "medication",
-        title:
-          parsed.data.status === "completed" ? "پایان دورهٔ دارو" : "قطع دارو",
+        title: data.status === "completed" ? "پایان دورهٔ دارو" : "قطع دارو",
         body: prescription.medicationName,
         href: `/care#prescription-${prescription.id}`,
-        dedupeKey: notificationDedupeKey(
-          "medication",
-          event.id,
-          parsed.data.status,
-        ),
+        dedupeKey: notificationDedupeKey("medication", event.id, data.status),
       });
     });
-  } catch {
-    console.error("medication status failed");
-    return { ok: false, error: "وضعیت دارو ثبت نشد." };
-  }
 
-  revalidateCare(prescription.patientProfileId);
-  return { ok: true };
-}
+    revalidateCare(prescription.patientProfileId);
+  },
+});

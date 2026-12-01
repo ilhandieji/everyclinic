@@ -68,25 +68,47 @@ Dependencyهای بلااستفاده (حذف فقط با تأیید):
 
 ## P1: زیرساخت (از master prompt، تطبیق‌یافته)
 
-1. **`src/lib/errors.ts`:**
-   - `AppError` و زیرکلاس‌ها
-   - `mapPrismaError`، که جایگزین نگاشت پراکنده‌ی P2002/P2003 در actionها می‌شود
-2. **`src/lib/action/create-action.ts`:**
-   - مراحل: auth، Zod، تبدیل خطا و لاگ
-   - خروجی سازگار با `ActionState`
-   - مهاجرت تدریجی actionها، فایل به فایل
-3. **`src/lib/env.ts`:** اعتبارسنجی env با Zod در زمان بوت.
-4. **لاگ با `pino`** (نیاز به تأیید):
-   - `requestId`
-   - redact برای داده‌ی بالینی و secrets
-   - جایگزین `console.error`
-5. **مدل `AuditLog`** و `audit.ts`، برای این عملیات:
-   - نوشتن نسخه و وضعیت دارو
-   - accept/decline درخواست
-   - تغییر پروفایل و خدمت
-6. **`StorageProvider`:** interface برای storage؛ `storage.ts` فعلی آداپتر local آن می‌شود.
-7. **ESLint `no-restricted-imports`:** جلوگیری از import کردن `prisma`، `auth`، `storage` و `physician-site` در client componentها و `components/ui`.
-8. **تست:** پوشش actionها و authorization (`access.ts`)، همراه با یک DB تست مصنوعی.
+وضعیت در 2026-11-30:
+
+انجام‌شده:
+- `src/lib/errors.ts`:
+  - `AppError` و زیرکلاس‌ها
+  - `parseInput`
+  - `mapPrismaError`
+- `src/lib/action/create-action.ts`:
+  - همه‌ی ۱۸ action فرم در ۶ فایل به این wrapper منتقل شدند.
+  - actionهای اعلان که مستقیم صدا زده می‌شوند و `ActionState` برنمی‌گردانند، بیرون ماندند.
+- `src/lib/env.ts`: اعتبارسنجی lazy که Prisma از آن استفاده می‌کند.
+- `StorageProvider` در `src/lib/storage.ts`، با آداپتر دیسک محلی.
+- قاعده‌ی ESLint برای جلوگیری از import ماژول‌های سرور در `components/site` و `components/ui`.
+- تست‌های واحد برای خطاها، wrapper و env.
+
+حذف از برنامه (تصمیم کاربر):
+- `pino`
+- `AuditLog`
+
+باقی‌مانده:
+- تست integration برای actionها و authorization با DB مصنوعی
+
+## بازطراحی و پنل (۱۴۰۵/۰۹/۱۰)
+
+انجام شد:
+- **ظاهر:** design system تازه با طاق، رنگ آبی‌سبزِ پاک (presetهای teal/sage/ocean/mint)، فونت Markazi Text برای تیترها، motion با framer-motion، و لندینگ داده‌محور با ۹ بخش قابل مرتب‌سازی.
+- **پنل مدیریت:** sidebar و tab bar موبایل، و صفحه‌های محتوای سایت (تیترها، سوابق، FAQ، نظرات) و تنظیمات (تم، تماس، قابلیت‌ها، ترتیب بخش‌ها). ماژول خاموش‌شده در سرور هم بسته می‌شود.
+- **داشبورد:** آمار، برنامهٔ امروز، نمودار ۸ هفته و تازه‌ترین درخواست‌ها.
+- **تقویم:** نمای هفتگی و دکمه‌های «انجام شد / نیامد».
+- **رزرو و درخواست:** ثبت نوبت حضوری یا تلفنی، و وضعیت‌های `completed` و `no_show`. پس از `completed` می‌شود دوباره درخواست داد.
+- **بیماران:** فهرست کامل با جستجو، و پرونده با چهار تب (خلاصه، درخواست‌ها، دارو، نمای بیمار).
+- **پیام‌رسانی:** گفت‌وگو بین پزشک و بیمار، با polling، اعلان، rate limit و نشان «خوانده شد».
+- **حساب بیمار:** تب‌های مشترک، و فیلتر دسته در اعلان‌ها.
+- **سایت از نگاه پزشک:** پزشک صفحه‌های عمومی را با نوار «نمای بازدیدکننده» می‌بیند.
+
+باقی‌مانده:
+- runner زمان‌بندی‌شده برای ارسال یادآور (`deliverDueReminders`) و پیامک sms.ir
+- پرداخت آنلاین (ZarinPal/Jibit)
+- Media Library
+- تصویرسازی اختصاصی برای هر خدمت و برای بخش روند رزرو (پیشنهاد بازبینی طراحی)
+- ارتقای Next.js 16.4.2، که هشدار امنیتی دارد
 
 ## P2: milestoneهای محصول
 

@@ -7,7 +7,6 @@ import { CancelRequestForm } from "@/components/site/cancel-request-form";
 import type { ActionState } from "@/lib/actions/state";
 import { StatusBadge, type RequestStatus } from "@/components/site/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { BookingWindowPicker } from "@/components/site/booking-window-picker";
 import type { PublicBookingDay } from "@/lib/booking-availability";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -33,9 +32,12 @@ export function RequestPanel({
 
   if (!signedIn) {
     return (
-      <Button type="button"  onClick={() => openAuth("login")}>
-        برای درخواست رزرو وارد شوید
-      </Button>
+      <div className="flex flex-col gap-3">
+        <p className="text-muted-foreground">برای دیدن بازه‌های آزاد و ثبت درخواست، وارد حساب خود شوید.</p>
+        <Button type="button" size="lg" className="w-full" onClick={() => openAuth("login")}>
+          ورود و درخواست رزرو
+        </Button>
+      </div>
     );
   }
 
@@ -53,9 +55,7 @@ export function RequestPanel({
   }
 
   return (
-    <Card className="w-full max-w-prose">
-      <CardContent>
-        <form action={action}>
+    <form action={action} className="w-full">
           <input type="hidden" name="serviceId" value={serviceId} />
           <FieldGroup>
             {request ? (
@@ -72,12 +72,10 @@ export function RequestPanel({
                 درخواست ثبت شد.
               </p>
             ) : null}
-            <Button type="submit" disabled={pending || days.length === 0} className="w-fit">
-              درخواست رزرو
+            <Button type="submit" size="lg" disabled={pending || days.length === 0} className="w-full">
+              {pending ? "در حال ثبت…" : "ثبت درخواست رزرو"}
             </Button>
           </FieldGroup>
-        </form>
-      </CardContent>
-    </Card>
+    </form>
   );
 }

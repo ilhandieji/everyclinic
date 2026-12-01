@@ -51,6 +51,8 @@ export type PublicReceptionDay = {
   today: boolean;
   status: ReceptionDayStatus;
   hoursLabel: string | null;
+  /** First start to last end, e.g. «۱۰:۰۰ تا ۱۹:۰۰»; null unless open. */
+  spanLabel: string | null;
 };
 
 function windowLabel(startTime: string, endTime: string): string {
@@ -119,6 +121,10 @@ export async function loadPublicReceptionWeek(
       hoursLabel:
         status === "open" && row
           ? row.windows.map((window) => windowLabel(window.startTime, window.endTime)).join(" و ")
+          : null,
+      spanLabel:
+        status === "open" && row && row.windows.length > 0
+          ? windowLabel(row.windows[0].startTime, row.windows[row.windows.length - 1].endTime)
           : null,
     };
   });

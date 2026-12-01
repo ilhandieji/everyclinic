@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { SiteLoading, SiteShell } from "@/components/layout/site-shell";
 import { RequestDecision } from "@/components/site/request-decision";
+import { OutcomeButtons } from "@/components/manage/outcome-buttons";
 import { StatusBadge } from "@/components/site/status-badge";
 import { currentPhysician } from "@/lib/access";
 import { PatientNameLink } from "@/components/site/patient-name-link";
@@ -119,6 +120,12 @@ async function RequestList() {
                       id={request.id}
                       windowLabel={`${formatFaClock(request.bookingWindow.startTime)} تا ${formatFaClock(request.bookingWindow.endTime)}`}
                     />
+                  ) : null}
+                  {request.status === "accepted" ? (
+                    <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                      <span className="text-sm text-muted-foreground">نتیجهٔ ویزیت:</span>
+                      <OutcomeButtons requestId={request.id} />
+                    </div>
                   ) : null}
                 </CardContent>
               </Card>

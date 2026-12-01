@@ -8,7 +8,9 @@ export type ServiceRequestStatus =
   | "pending"
   | "accepted"
   | "declined"
-  | "cancelled";
+  | "cancelled"
+  | "completed"
+  | "no_show";
 
 export type TimelineEntry = {
   id: string;
@@ -32,6 +34,10 @@ export function serviceRequestTimelineTitle(
       return "درخواست رزرو رد شده";
     case "cancelled":
       return "درخواست رزرو لغو شده";
+    case "completed":
+      return "ویزیت انجام شد";
+    case "no_show":
+      return "عدم مراجعه";
   }
 }
 

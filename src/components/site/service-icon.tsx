@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { TilePattern, TileStar } from "@/branding/tile-star";
 import { cn } from "@/lib/utils";
 
 const iconProps = {
@@ -22,92 +23,51 @@ export function serviceIconKind(title: string): ServiceIconKind {
   return "visit";
 }
 
-const tileClass: Record<ServiceIconKind, string> = {
-  psychiatry: "service-tile--fern",
-  neurology: "service-tile--sky",
-  followup: "service-tile--mint",
-  assessment: "service-tile--calm",
-  visit: "service-tile--line",
-};
-
-/** Landscape 16:9 banners in `public/` — bump version when replacing files (bypasses stale optimizer cache). */
-const SERVICE_ART_CACHE_VERSION = "20261030-lilac";
-
-const serviceMarkSrc: Record<ServiceIconKind, string> = {
-  psychiatry: "/service-psychiatry.webp",
-  neurology: "/service-neurology.webp",
-  followup: "/service-followup.webp",
-  assessment: "/service-assessment.webp",
-  visit: "/service-visit.webp",
-};
-
-function serviceArtUrl(kind: ServiceIconKind) {
-  return `${serviceMarkSrc[kind]}?${SERVICE_ART_CACHE_VERSION}`;
-}
-
-export function serviceTileClass(title: string) {
-  return tileClass[serviceIconKind(title)];
-}
-
 export type ServiceVisualLayout = "card" | "detail";
 
-/** Title-matched illustration header (reference-style art). Uploaded photos stay photographic. */
+/** Per-kind placement so cards in a grid do not repeat the same composition. */
+const archOffset: Record<ServiceIconKind, string> = {
+  psychiatry: "start-[14%]",
+  neurology: "end-[14%]",
+  followup: "start-[30%]",
+  assessment: "end-[26%]",
+  visit: "start-[22%]",
+};
+
+/** Drawn header for a service without a photo: an arch window holding its mark. */
 export function ServiceMark({
   title,
   layout = "card",
-  priority = false,
 }: {
   title: string;
   layout?: ServiceVisualLayout;
   priority?: boolean;
 }) {
   const kind = serviceIconKind(title);
-  const artSrc = serviceMarkSrc[kind];
-
-  if (artSrc) {
-    return (
-      <div
-        className={cn(
-          "service-panel service-panel--art",
-          `service-panel--${kind}`,
-          layout === "card" && "service-panel--card",
-          layout === "detail" && "service-panel--detail",
-        )}
-      >
-        <div className="service-panel__art-inset">
-          <Image
-            src={serviceArtUrl(kind)}
-            alt=""
-            fill
-            unoptimized
-            priority={priority}
-            sizes="(min-width: 1280px) 26rem, (min-width: 640px) 45vw, 100vw"
-            className="service-panel__photo"
-            aria-hidden
-          />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div
+      aria-hidden
       className={cn(
-        "service-panel",
-        `service-panel--${kind}`,
-        layout === "card" && "service-panel--card",
-        layout === "detail" && "service-panel--detail",
+        "relative w-full shrink-0 overflow-hidden bg-linear-to-bl from-secondary via-secondary to-tile-soft text-primary",
+        layout === "card" ? "aspect-[4/3]" : "aspect-[5/4] rounded-2xl",
       )}
-      aria-hidden="true"
     >
-      <span className="service-panel__ring">
-        <ServiceIcon title={title} className={layout === "detail" ? "size-14" : "size-8"} />
-      </span>
+      <TilePattern className="text-primary opacity-[0.09]" id={`tile-${kind}-${layout}`} />
+      <div className="absolute inset-x-0 bottom-0 h-[20%] border-t border-primary/15 bg-primary/8" />
+      <div
+        className={cn(
+          "absolute bottom-0 grid h-[64%] w-[34%] place-items-center rounded-t-full bg-card/85 pt-[6%] shadow-soft ring-1 ring-primary/20",
+          archOffset[kind],
+        )}
+      >
+        <ServiceIcon title={title} strokeWidth={1.3} className={layout === "detail" ? "size-20" : "size-12"} />
+      </div>
+      <TileStar className="absolute top-[14%] end-[10%] size-5 text-tile" filled />
     </div>
   );
 }
 
-/** Uploaded service photo or the same title-matched mark as landing cards. */
+/** Uploaded service photo, framed the same way, or the drawn mark. */
 export function ServiceVisual({
   title,
   imageKey,
@@ -119,36 +79,27 @@ export function ServiceVisual({
   layout?: ServiceVisualLayout;
   priority?: boolean;
 }) {
-  if (imageKey) {
-    return (
-      <div
-        className={cn(
-          "service-panel service-panel--photo relative w-full shrink-0 overflow-hidden bg-muted",
-          layout === "detail" ? "service-panel--detail rounded-lg" : "service-panel--card",
-        )}
-      >
-        <Image
-          src={`/media/${imageKey}`}
-          alt={title}
-          fill
-          unoptimized
-          priority={priority}
-          sizes={layout === "detail" ? "(min-width: 1024px) 24rem, 100vw" : "(min-width: 1024px) 24rem, 100vw"}
-          className="service-panel__photo"
-        />
-      </div>
-    );
+  if (!imageKey) {
+    return <ServiceMark title={title} layout={layout} />;
   }
-
-  if (layout === "detail") {
-    return (
-      <div className="overflow-hidden rounded-lg">
-        <ServiceMark title={title} layout="detail" priority={priority} />
-      </div>
-    );
-  }
-
-  return <ServiceMark title={title} layout="card" priority={priority} />;
+  return (
+    <div
+      className={cn(
+        "relative w-full shrink-0 overflow-hidden bg-muted",
+        layout === "card" ? "aspect-[4/3]" : "aspect-[5/4] arch-soft",
+      )}
+    >
+      <Image
+        src={`/media/${imageKey}`}
+        alt={title}
+        fill
+        unoptimized
+        priority={priority}
+        sizes="(min-width: 1024px) 28rem, 100vw"
+        className="object-cover"
+      />
+    </div>
+  );
 }
 
 export function ServiceIcon({

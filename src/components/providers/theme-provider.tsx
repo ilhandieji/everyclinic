@@ -1,6 +1,5 @@
 "use client";
 
-import { Theme } from "@radix-ui/themes";
 import {
   createContext,
   useCallback,
@@ -70,13 +69,7 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
 
   return (
     <ThemeContext.Provider value={value}>
-      <Theme
-        appearance={theme}
-        accentColor="grass"
-        className="flex min-h-full flex-1 flex-col"
-      >
-        {children}
-      </Theme>
+      {children}
     </ThemeContext.Provider>
   );
 }

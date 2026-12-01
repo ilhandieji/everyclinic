@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   markNotificationReadById,
@@ -37,6 +37,9 @@ export function NotificationInboxList({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [filter, setFilter] = useState<NotificationInboxItem["category"] | "all">("all");
+  const present = Array.from(new Set(items.map((item) => item.category)));
+  const visible = filter === "all" ? items : items.filter((item) => item.category === filter);
 
   if (items.length === 0) {
     return (
@@ -70,8 +73,27 @@ export function NotificationInboxList({
   }
 
   return (
+    <div className="flex flex-col gap-3">
+    {!compact && present.length > 1 ? (
+      <div role="group" aria-label="فیلتر اعلان‌ها" className="flex flex-wrap gap-1.5 px-1">
+        {(["all", ...present] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={filter === key}
+            onClick={() => setFilter(key)}
+            className={cn(
+              "rounded-full border px-3.5 py-1.5 text-sm transition-colors",
+              filter === key ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {key === "all" ? "همه" : notificationCategoryLabel[key]}
+          </button>
+        ))}
+      </div>
+    ) : null}
     <ul className={cn("flex flex-col", compact ? "gap-0" : "gap-2")} aria-busy={pending}>
-      {items.map((item) => {
+      {visible.map((item) => {
         const unread = item.readAt === null;
         return (
           <li
@@ -122,5 +144,6 @@ export function NotificationInboxList({
         );
       })}
     </ul>
+    </div>
   );
 }

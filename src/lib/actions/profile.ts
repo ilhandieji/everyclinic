@@ -2,44 +2,36 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { currentPhysician } from "@/lib/access";
+import { createAction } from "@/lib/action/create-action";
+import { assertPhysician } from "@/lib/access";
+import { parseInput } from "@/lib/errors";
 import prisma from "@/lib/prisma";
-import type { ActionState } from "@/lib/actions/state";
 import { emptyToNull, profileFormSchema } from "@/lib/validators/site";
 
-export async function saveProfile(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const physician = await currentPhysician();
-  if (!physician) {
-    return { ok: false, error: "اجازه این کار را ندارید." };
-  }
+export const saveProfile = createAction({
+  name: "profile.save",
+  failure: "ذخیره پروفایل انجام نشد.",
+  handler: async (formData) => {
+    const physician = await assertPhysician();
+    const data = parseInput(profileFormSchema, {
+      displayName: formData.get("displayName"),
+      gender: formData.get("gender"),
+      bio: formData.get("bio"),
+      phone: formData.get("phone"),
+    });
 
-  const parsed = profileFormSchema.safeParse({
-    displayName: formData.get("displayName"),
-    gender: formData.get("gender"),
-    bio: formData.get("bio"),
-    phone: formData.get("phone"),
-  });
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "اطلاعات نامعتبر است.",
-    };
-  }
+    await prisma.physicianProfile.update({
+      where: { id: physician.id },
+      data: {
+        displayName: emptyToNull(data.displayName),
+        gender: data.gender,
+        bio: emptyToNull(data.bio),
+        phone: data.phone,
+      },
+    });
 
-  await prisma.physicianProfile.update({
-    where: { id: physician.id },
-    data: {
-      displayName: emptyToNull(parsed.data.displayName),
-      gender: parsed.data.gender,
-      bio: emptyToNull(parsed.data.bio),
-      phone: parsed.data.phone,
-    },
-  });
-
-  revalidatePath("/", "layout");
-  revalidatePath("/manage");
-  redirect("/manage");
-}
+    revalidatePath("/", "layout");
+    revalidatePath("/manage");
+    redirect("/manage");
+  },
+});

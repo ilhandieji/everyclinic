@@ -80,6 +80,44 @@ function resolvedFile(key: string): string {
   return full;
 }
 
+/**
+ * Where image bytes live. Key naming and content checks stay in this module,
+ * so a new backend (for example Arvan S3) only implements these three calls.
+ */
+export type StorageProvider = {
+  /** Stores new bytes; must fail rather than overwrite an existing key. */
+  put(key: string, bytes: Uint8Array): Promise<void>;
+  /** Returns the bytes, or throws when the key does not exist. */
+  get(key: string): Promise<Uint8Array>;
+  /** Removes the key; a missing key is not an error. */
+  remove(key: string): Promise<void>;
+};
+
+const localDiskStorage: StorageProvider = {
+  async put(key, bytes) {
+    const full = resolvedFile(key);
+    await mkdir(storageRoot(), { recursive: true });
+    await writeFile(full, bytes, { flag: "wx" });
+  },
+  async get(key) {
+    const full = resolvedFile(key);
+    const info = await lstat(full);
+    if (!info.isFile()) {
+      throw new Error("missing image");
+    }
+    return readFile(full);
+  },
+  async remove(key) {
+    const full = resolvedFile(key);
+    const info = await lstat(full).catch(() => null);
+    if (info?.isFile()) {
+      await unlink(full);
+    }
+  },
+};
+
+const imageStorage: StorageProvider = localDiskStorage;
+
 export async function writeImage(bytes: Uint8Array): Promise<string> {
   if (bytes.byteLength === 0 || bytes.byteLength > MAX_BYTES) {
     throw new Error("invalid image size");
@@ -89,35 +127,22 @@ export async function writeImage(bytes: Uint8Array): Promise<string> {
     throw new Error("invalid image type");
   }
   const key = `${randomBytes(24).toString("base64url")}.${kind}`;
-  const full = resolvedFile(key);
-  await mkdir(storageRoot(), { recursive: true });
-  const existing = await lstat(full).catch(() => null);
-  if (existing) {
-    throw new Error("image key collision");
-  }
-  await writeFile(full, bytes, { flag: "wx" });
+  await imageStorage.put(key, bytes);
   return key;
 }
 
-export async function readImage(key: string): Promise<Buffer> {
-  const full = resolvedFile(key);
-  const info = await lstat(full);
-  if (!info.isFile()) {
-    throw new Error("missing image");
+export async function readImage(key: string): Promise<Uint8Array> {
+  if (!isImageKey(key)) {
+    throw new Error("invalid image key");
   }
-  return readFile(full);
+  return imageStorage.get(key);
 }
 
 export async function removeImage(key: string): Promise<void> {
   if (!isImageKey(key)) {
     return;
   }
-  const full = resolvedFile(key);
-  const info = await lstat(full).catch(() => null);
-  if (!info || !info.isFile()) {
-    return;
-  }
-  await unlink(full);
+  await imageStorage.remove(key);
 }
 
 export const MAX_IMAGE_BYTES = MAX_BYTES;
