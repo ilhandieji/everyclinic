@@ -29,12 +29,12 @@ export const metadata: Metadata = { title: "تقویم هفته" };
 const MAX_WEEK_OFFSET = 52;
 
 function WindowBlock({ window }: { window: CalendarWindow }) {
-  const time = `${formatFaClock(window.startTime)} – ${formatFaClock(window.endTime)}`;
+  const time = `${formatFaClock(window.startTime)} تا ${formatFaClock(window.endTime)}`;
   if (!window.request) {
     return (
-      <li className="rounded-2xl border border-dashed border-border px-3 py-2.5 text-sm text-muted-foreground">
-        <span className="tabular">{time}</span>
-        <span className="block text-xs">آزاد</span>
+      <li className="flex flex-col rounded-lg border border-dashed border-border px-2.5 py-2 text-muted-foreground">
+        <span className="tabular text-[0.8rem] leading-6 whitespace-nowrap">{time}</span>
+        <span className="text-xs">آزاد</span>
       </li>
     );
   }
@@ -42,18 +42,20 @@ function WindowBlock({ window }: { window: CalendarWindow }) {
   return (
     <li
       className={cn(
-        "flex flex-col gap-2 rounded-2xl border px-3 py-2.5",
-        request.status === "accepted" ? "border-primary/35 bg-secondary" : "border-border bg-card",
+        "flex flex-col gap-1.5 rounded-lg border border-s-[3px] px-2.5 py-2",
+        request.status === "accepted" ? "border-primary/30 border-s-primary bg-secondary" : "border-border border-s-tile bg-card",
       )}
     >
-      <span className="tabular text-xs text-muted-foreground">
+      <span className="tabular text-[0.8rem] whitespace-nowrap text-muted-foreground">
         {request.exactVisitAt ? `ساعت ${formatFaTime(request.exactVisitAt)}` : time}
       </span>
-      <Link href={`/manage/patients/${request.patientProfileId}`} className="font-medium leading-snug hover:text-primary">
+      <Link href={`/manage/patients/${request.patientProfileId}`} className="text-sm font-medium leading-snug hover:text-primary hover:underline">
         {request.patientName}
       </Link>
       <span className="text-xs text-muted-foreground">{request.serviceTitle}</span>
-      {request.status === "accepted" ? <OutcomeButtons requestId={request.id} compact /> : <StatusBadge status={request.status as RequestStatus} />}
+      <span className="flex min-w-0 flex-wrap [&_[data-slot=badge]]:h-auto [&_[data-slot=badge]]:whitespace-normal">
+        {request.status === "accepted" ? <OutcomeButtons requestId={request.id} compact /> : <StatusBadge status={request.status as RequestStatus} />}
+      </span>
     </li>
   );
 }
@@ -103,22 +105,27 @@ async function Calendar({ searchParams }: { searchParams: Promise<{ week?: strin
           </div>
         }
       />
-      <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+      <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 xl:gap-2">
         {days.map((day) => {
           const isToday = day.date === today;
           return (
             <li
               key={day.date}
               className={cn(
-                "flex min-h-48 flex-col gap-3 rounded-3xl border p-3",
-                isToday ? "border-primary bg-card shadow-soft" : "border-border bg-card/60",
+                "flex min-w-0 flex-col gap-3 rounded-2xl border p-2.5 xl:min-h-48",
+                isToday ? "border-primary bg-card ring-3 ring-primary/10" : "border-border bg-card",
                 day.closed && "bg-muted/60",
               )}
             >
-              <header className="flex items-baseline justify-between gap-2 px-1">
-                <span className="font-display text-xl font-semibold">{formatFaWeekday(day.date, "long")}</span>
-                <span className={cn("tabular text-sm", isToday ? "font-semibold text-primary" : "text-muted-foreground")}>
-                  {isToday ? "امروز" : `${formatFaDayNumber(day.date)} ${formatFaMonthShort(day.date)}`}
+              <header className="flex flex-col gap-0.5 border-b border-border px-1 pb-2">
+                <span className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">{formatFaWeekday(day.date, "long")}</span>
+                  {isToday ? (
+                    <span className="rounded-full bg-primary px-2 py-0.5 text-[0.7rem] font-medium text-primary-foreground">امروز</span>
+                  ) : null}
+                </span>
+                <span className={cn("tabular text-sm", isToday ? "text-primary" : "text-muted-foreground")}>
+                  {`${formatFaDayNumber(day.date)} ${formatFaMonthShort(day.date)}`}
                 </span>
               </header>
               {day.closed ? (

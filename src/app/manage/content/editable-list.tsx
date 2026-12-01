@@ -70,11 +70,11 @@ export function EditableList({
   return (
     <div className="flex flex-col gap-3">
       {ordered.length === 0 && editing !== "new" ? (
-        <p className="rounded-3xl border border-dashed border-border p-6 text-center text-muted-foreground">{emptyLabel}</p>
+        <p className="rounded-xl border border-dashed border-border p-6 text-center text-muted-foreground">{emptyLabel}</p>
       ) : null}
       <ol className={cn("flex flex-col gap-2", pending && "opacity-80")}>
         {ordered.map((row, index) => (
-          <li key={row.id} className="overflow-hidden rounded-2xl border border-border bg-card">
+          <li key={row.id} className="overflow-hidden rounded-xl border border-border bg-background">
             <div className="flex items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">
@@ -118,7 +118,7 @@ export function EditableList({
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden rounded-2xl border border-primary/40 bg-band"
+            className="overflow-hidden rounded-xl border border-primary/40 bg-band"
           >
             <div className="p-4">{renderEditor(null, close)}</div>
           </m.div>

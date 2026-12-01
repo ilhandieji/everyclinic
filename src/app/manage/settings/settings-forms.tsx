@@ -65,14 +65,14 @@ export function ThemePicker({ current }: { current: SiteSettingsView["themePrese
   const [selected, setSelected] = useState(current);
   return (
     <ActionForm action={saveSiteTheme} successMessage="تم سایت عوض شد." submitLabel="اعمال تم">
-      <div role="radiogroup" aria-label="تم رنگی" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div role="radiogroup" aria-label="تم رنگی" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {THEME_PRESETS.map((preset) => (
           <label
             key={preset}
             data-theme={preset}
             className={cn(
-              "group relative flex cursor-pointer flex-col overflow-hidden rounded-3xl border-2 bg-card transition-[border-color,box-shadow] duration-300",
-              selected === preset ? "border-primary shadow-lift" : "border-border hover:border-primary/50",
+              "group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border-2 bg-card transition-[border-color,box-shadow] duration-300 has-focus-visible:ring-3 has-focus-visible:ring-ring/30",
+              selected === preset ? "border-primary shadow-soft" : "border-border hover:border-primary/50",
             )}
           >
             <input
@@ -83,12 +83,12 @@ export function ThemePicker({ current }: { current: SiteSettingsView["themePrese
               onChange={() => setSelected(preset)}
               className="sr-only"
             />
-            <span className="relative flex h-28 items-end gap-2 bg-clay p-3">
+            <span className="relative flex h-20 items-end gap-2 bg-clay p-3 sm:h-28">
               <span className="h-16 w-12 arch bg-clay-muted/80" />
               <span className="h-10 w-8 arch bg-tile" />
-              <span className="ms-auto rounded-full bg-clay-foreground px-3 py-1 text-xs text-clay-deep">رزرو نوبت</span>
+              <span className="ms-auto rounded-full bg-clay-foreground px-2.5 py-1 text-xs whitespace-nowrap text-clay-deep">رزرو نوبت</span>
             </span>
-            <span className="flex items-center justify-between gap-2 p-4">
+            <span className="flex items-center justify-between gap-2 p-3 sm:p-4">
               <span className="font-medium">{THEME_PRESET_LABELS[preset]}</span>
               <span className={cn("size-4 rounded-full border-2", selected === preset ? "border-primary bg-primary" : "border-border")} />
             </span>
@@ -110,9 +110,9 @@ const MODULES: { field: string; key: keyof SiteSettingsView["modules"]; title: s
 export function ModulesForm({ modules }: { modules: SiteSettingsView["modules"] }) {
   return (
     <ActionForm action={saveSiteModules} successMessage="قابلیت‌ها به‌روز شد.">
-      <ul className="flex flex-col divide-y divide-border rounded-3xl border border-border bg-card">
+      <ul className="-my-3 flex flex-col divide-y divide-border">
         {MODULES.map((module) => (
-          <li key={module.field} className="flex items-center justify-between gap-6 p-5">
+          <li key={module.field} className="flex items-center justify-between gap-6 py-4">
             <label htmlFor={module.field} className="flex cursor-pointer flex-col gap-1">
               <span className="font-medium">{module.title}</span>
               <span className="text-sm text-muted-foreground">{module.body}</span>
@@ -151,7 +151,7 @@ export function LandingSectionsForm({ sections }: { sections: LandingSection[] }
             <li
               key={item.key}
               className={cn(
-                "flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 transition-opacity",
+                "flex items-center gap-3 rounded-xl border border-border bg-background px-4 py-2.5 transition-opacity",
                 !item.visible && "opacity-55",
               )}
             >

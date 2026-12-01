@@ -109,7 +109,7 @@ async function PatientList({ searchParams }: { searchParams: Promise<{ q?: strin
               <li key={patient.id}>
                 <Link
                   href={`/manage/patients/${patient.id}`}
-                  className="group flex h-full flex-col gap-3 rounded-3xl border border-border bg-card p-5 transition-[transform,box-shadow] duration-500 ease-out-expo hover:-translate-y-1 hover:shadow-soft"
+                  className="group flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-5 transition-[border-color,box-shadow] duration-300 hover:border-primary/40 hover:shadow-soft"
                 >
                   <span className="flex items-start justify-between gap-3">
                     <span className="flex min-w-0 flex-col">

@@ -26,8 +26,8 @@ async function ManageServices() {
   });
 
   const form = (
-    <section className="flex min-w-0 flex-col gap-4">
-      <h2 className="text-lg font-semibold text-foreground">خدمت جدید</h2>
+    <section aria-labelledby="new-service-title" className="flex min-w-0 flex-col gap-3">
+      <h2 id="new-service-title" className="text-lg font-semibold text-foreground">خدمت جدید</h2>
       <ServiceForm action={createService} />
     </section>
   );
@@ -46,12 +46,12 @@ async function ManageServices() {
         </div>
       ) : (
         <div className="grid gap-8 xl:grid-cols-[minmax(18rem,24rem)_minmax(0,1fr)] xl:items-start">
-          <ul className="flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+          <ul aria-label="فهرست خدمات" className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgb(15_35_50/0.04)]">
             {services.map((service) => (
               <li key={service.id} className="border-b border-border last:border-b-0">
                 <Link
                   href={`/manage/services/${service.id}`}
-                  className="focus-ring flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/60"
+                  className="focus-ring flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/60"
                 >
                   <span className="service-tile size-9 shrink-0">
                     <ServiceIcon title={service.title} className="size-5" />
@@ -66,7 +66,7 @@ async function ManageServices() {
               </li>
             ))}
           </ul>
-          <div className={`min-w-0 ${siteFormClass} xl:mx-0`}>{form}</div>
+          <div className={`min-w-0 ${siteFormClass}`}>{form}</div>
         </div>
       )}
     </SiteShell>

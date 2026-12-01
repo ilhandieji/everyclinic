@@ -153,7 +153,7 @@ async function PatientFile({
                 value: upcoming ? (upcoming.exactVisitAt ? formatFaDateTime(upcoming.exactVisitAt) : windowText(upcoming.bookingWindow) ?? "—") : "ندارد",
               },
             ].map((item) => (
-              <div key={item.label} className="flex flex-col gap-2 rounded-3xl border border-border bg-card p-5">
+              <div key={item.label} className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-5">
                 <dt className="text-sm text-muted-foreground">{item.label}</dt>
                 <dd className="font-display text-2xl font-semibold leading-snug">{item.value}</dd>
               </div>
@@ -164,7 +164,7 @@ async function PatientFile({
               <CareTimeline entries={care.timeline} audience="physician" />
             </Section>
           ) : (
-            <p className="rounded-3xl border border-dashed border-border p-6 text-muted-foreground">
+            <p className="rounded-2xl border border-dashed border-border p-6 text-muted-foreground">
               برای ثبت دارو یا یادآور، ابتدا یکی از درخواست‌های این بیمار را بپذیرید یا نوبت حضوری ثبت کنید.
             </p>
           )}
@@ -178,7 +178,7 @@ async function PatientFile({
           ) : (
             <ol className="flex flex-col gap-3">
               {requests.map((request) => (
-                <li key={request.id} className="flex flex-col gap-2 rounded-3xl border border-border bg-card p-5">
+                <li key={request.id} className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-5">
                   <span className="flex items-start justify-between gap-3">
                     <span className="font-medium">{request.service.title}</span>
                     <StatusBadge status={request.status as RequestStatus} />
@@ -220,7 +220,7 @@ async function PatientFile({
       ) : null}
 
       {tab === "patient-view" ? (
-        <div className="flex flex-col gap-6 rounded-[2rem] border-2 border-dashed border-tile/40 p-5 sm:p-7">
+        <div className="flex flex-col gap-6 rounded-2xl border border-dashed border-tile/40 p-5 sm:p-7">
           <p className="text-sm text-tile">این همان چیزی است که بیمار در صفحهٔ «پرونده»ی خود می‌بیند.</p>
           {care ? (
             <>

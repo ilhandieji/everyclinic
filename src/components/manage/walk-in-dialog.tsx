@@ -32,7 +32,7 @@ export function WalkInDialog({ options, defaultPatientId, trigger }: { options: 
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[60] bg-ink/45 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-        <Dialog.Content className="fixed inset-x-3 top-[5dvh] z-[70] mx-auto max-h-[90dvh] max-w-xl overflow-y-auto rounded-[2rem] border border-border bg-background p-6 shadow-lift outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:p-8">
+        <Dialog.Content className="fixed inset-x-3 top-[5dvh] z-[70] mx-auto max-h-[90dvh] max-w-xl overflow-y-auto rounded-2xl border border-border bg-background p-6 shadow-lift outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:p-8">
           <div className="mb-5 flex items-start justify-between gap-4">
             <div>
               <Dialog.Title className="text-subtitle">ثبت نوبت حضوری یا تلفنی</Dialog.Title>

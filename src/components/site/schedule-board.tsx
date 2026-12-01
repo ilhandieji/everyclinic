@@ -137,8 +137,8 @@ export function ScheduleBoard({
         <p className="text-sm text-muted-foreground">
           {days[0]?.dateLabel} تا {days[days.length - 1]?.dateLabel}
         </p>
-        <div role="grid" aria-label="هفته‌ها از شنبه" className="flex flex-col gap-1">
-          <div role="row" className="grid grid-cols-7 gap-1">
+        <div role="grid" aria-label="هفته‌ها از شنبه" className="flex flex-col gap-1.5 rounded-2xl border border-border bg-card p-3 shadow-[0_1px_2px_rgb(15_35_50/0.04)]">
+          <div role="row" className="grid grid-cols-7 gap-1.5 pb-1">
             {WEEKDAY_HEADERS.map((header) => (
               <div
                 key={header.long}
@@ -156,7 +156,7 @@ export function ScheduleBoard({
             ))}
           </div>
           {weeks.map((week, weekIndex) => (
-            <div role="row" key={week[0]?.date ?? `empty-${weekIndex}`} className="grid grid-cols-7 gap-1">
+            <div role="row" key={week[0]?.date ?? `empty-${weekIndex}`} className="grid grid-cols-7 gap-1.5">
               {week.map((day, dayIndex) => (
                 <div
                   role="gridcell"
@@ -168,9 +168,9 @@ export function ScheduleBoard({
                       type="button"
                       id={`schedule-day-${day.date}`}
                       className={cn(
-                        "focus-ring flex min-h-14 w-full scroll-mt-20 flex-col items-center justify-center gap-0.5 rounded-lg border px-0.5 py-1 text-center",
+                        "focus-ring flex min-h-16 w-full scroll-mt-20 flex-col items-center justify-center gap-1 rounded-xl border px-0.5 py-1.5 text-center transition-[border-color,box-shadow]",
                         dayTone(day),
-                        selected.date === day.date && "border-primary ring-2 ring-ring",
+                        selected.date === day.date && "border-primary ring-3 ring-ring/25",
                       )}
                       aria-current={day.date === today ? "date" : undefined}
                       aria-label={dayAriaLabel(day, today)}

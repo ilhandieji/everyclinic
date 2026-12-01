@@ -10,8 +10,8 @@ export const siteNavShellClass = siteShellClass;
 /** Short cards, empty states, and compact interactive blocks centered in the shell */
 export const sitePanelClass = "mx-auto w-full max-w-2xl";
 
-/** Manage forms: centered so fields do not stretch the 80rem shell */
-export const siteFormClass = "mx-auto w-full max-w-3xl";
+/** Manage forms: capped so fields do not stretch the 80rem shell, aligned with the page title */
+export const siteFormClass = "w-full max-w-3xl";
 
 /** Section intros and help copy (~65ch) */
 export const siteProseClass = "mx-auto w-full max-w-prose";

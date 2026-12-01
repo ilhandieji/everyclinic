@@ -47,7 +47,7 @@ export function ScheduleDayEditor({
   return (
     <section
       aria-labelledby="schedule-day-heading"
-      className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4"
+      className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-[0_1px_2px_rgb(15_35_50/0.04)] lg:sticky lg:top-24"
       >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h2 id="schedule-day-heading" className="text-base font-semibold text-foreground">
@@ -72,7 +72,7 @@ export function ScheduleDayEditor({
           {day.windows.map((window) => (
             <li
               key={window.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
+              className="flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 py-2"
            >
               <span className="text-sm font-medium text-foreground">{window.label}</span>
               {window.reserved ? (

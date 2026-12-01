@@ -64,7 +64,7 @@ export function ServiceForm({
       className={cn(
         "flex w-full flex-col gap-8",
         service
-          ? "mx-auto max-w-5xl lg:grid lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:items-start"
+          ? "max-w-5xl lg:grid lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:items-start"
           : null,
       )}
     >
@@ -164,7 +164,7 @@ export function ServiceForm({
                     {sections.map((section, index) => (
                       <div
                         key={index}
-                        className="flex flex-col gap-3 rounded-lg bg-muted/60 p-4"
+                        className="flex flex-col gap-3 rounded-xl border border-border bg-background p-4"
                       >
                         <div className="flex items-center justify-between gap-3">
                           <p className="text-sm font-medium">بخش {index + 1}</p>
@@ -253,7 +253,7 @@ export function ServiceForm({
             title={service.title}
             imageKey={service.imageKey}
           />
-          <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
+          <div className="rounded-2xl border border-border bg-card p-4">
             <DeleteServiceButton id={service.id} />
           </div>
         </aside>

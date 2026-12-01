@@ -44,7 +44,7 @@ async function Inbox({ searchParams }: { searchParams: Promise<{ patient?: strin
     <div className={cn(siteShellClass, "flex flex-col gap-6 py-10")}>
       <PageHeader title="پیام‌ها" lede={settings.modules.messaging ? "گفت‌وگو با بیماران" : "پیام‌رسانی در تنظیمات خاموش است؛ بیماران نمی‌توانند پیام بفرستند."} />
       <div className="grid gap-5 xl:grid-cols-[20rem_1fr]">
-        <aside className={cn("flex flex-col gap-3", selected && "hidden xl:flex")}>
+        <aside className={cn("flex flex-col gap-3 self-start rounded-2xl border border-border bg-card p-3", selected && "hidden xl:flex")}>
           <form className="flex gap-2" action="/manage/messages">
             <NativeSelect name="patient" defaultValue="" aria-label="شروع گفت‌وگو با بیمار">
               <option value="" disabled>گفت‌وگوی تازه با…</option>
@@ -55,7 +55,7 @@ async function Inbox({ searchParams }: { searchParams: Promise<{ patient?: strin
             <Button type="submit" variant="outline">باز کن</Button>
           </form>
           {inbox.length === 0 ? (
-            <p className="rounded-3xl border border-dashed border-border p-6 text-center text-muted-foreground">هنوز پیامی رد و بدل نشده است.</p>
+            <p className="rounded-xl border border-dashed border-border p-6 text-center text-muted-foreground">هنوز پیامی رد و بدل نشده است.</p>
           ) : (
             <ul className="flex flex-col gap-1.5">
               {inbox.map((conversation) => (
@@ -64,7 +64,7 @@ async function Inbox({ searchParams }: { searchParams: Promise<{ patient?: strin
                     href={`/manage/messages?patient=${conversation.patientProfileId}`}
                     aria-current={conversation.patientProfileId === selected ? "page" : undefined}
                     className={cn(
-                      "flex flex-col gap-1 rounded-2xl border px-4 py-3 transition-colors",
+                      "focus-ring flex flex-col gap-1 rounded-xl border px-3 py-2.5 transition-colors",
                       conversation.patientProfileId === selected ? "border-primary/40 bg-secondary" : "border-transparent hover:bg-muted",
                     )}
                   >
@@ -108,7 +108,7 @@ async function Inbox({ searchParams }: { searchParams: Promise<{ patient?: strin
               </Link>
             </div>
           ) : (
-            <div className="grid h-full min-h-[28rem] place-items-center rounded-[2rem] border border-dashed border-border text-muted-foreground">
+            <div className="grid h-full min-h-[28rem] place-items-center rounded-2xl border border-dashed border-border bg-card/50 text-muted-foreground">
               یک گفت‌وگو را انتخاب کنید.
             </div>
           )}

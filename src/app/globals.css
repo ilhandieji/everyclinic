@@ -31,6 +31,8 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-field: var(--field-background);
+  --color-field-border: var(--field-border);
+  --radius-field: 0.625rem;
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
@@ -104,6 +106,8 @@
   --border: #d8e2ea;
   --input: #6f8790;
   --field-background: #ffffff;
+  /* Softer resting stroke for text fields; hover and focus step up to --input / --ring. */
+  --field-border: #93a5b0;
   --band: #eef3f8;
   --destructive: #b42318;
   --ink: #0f1f33;
@@ -237,6 +241,7 @@ html.dark {
   --border: #27403f;
   --input: #7d9a97;
   --field-background: #12282a;
+  --field-border: #3f5b59;
   --band: #0e1d1e;
   --destructive: #f0715f;
   --ink: #071112;

@@ -14,16 +14,63 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ExactVisitForm } from "@/components/site/exact-visit-form";
 import prisma from "@/lib/prisma";
+import { cn } from "@/lib/utils";
 import { formatFaClock, formatFaDate, formatFaDateTime, parseTehranDateTime, utcDateToCivil } from "@/lib/tehran";
 
-async function RequestList() {
+const FILTERS = [
+  { key: "all", label: "همه", statuses: null },
+  { key: "pending", label: "در انتظار", statuses: ["pending"] },
+  { key: "accepted", label: "پذیرفته‌شده", statuses: ["accepted"] },
+  { key: "closed", label: "بسته‌شده", statuses: ["completed", "no_show", "declined", "cancelled"] },
+] as const;
+
+type FilterKey = (typeof FILTERS)[number]["key"];
+
+function parseFilter(raw: string | undefined): FilterKey {
+  return FILTERS.find((filter) => filter.key === raw)?.key ?? "all";
+}
+
+function matches(key: FilterKey, status: string) {
+  const statuses = FILTERS.find((filter) => filter.key === key)?.statuses;
+  return !statuses || (statuses as readonly string[]).includes(status);
+}
+
+function FilterTabs({ active, counts }: { active: FilterKey; counts: Record<FilterKey, number> }) {
+  return (
+    <nav aria-label="پالایش بر اساس وضعیت" className="flex flex-wrap gap-2">
+      {FILTERS.map((filter) => {
+        const selected = filter.key === active;
+        return (
+          <Link
+            key={filter.key}
+            href={filter.key === "all" ? "/manage/requests" : `/manage/requests?status=${filter.key}`}
+            aria-current={selected ? "page" : undefined}
+            className={cn(
+              "focus-ring inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm transition-colors",
+              selected
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
+            )}
+          >
+            {filter.label}
+            <span className={cn("tabular text-xs", selected ? "text-primary-foreground/80" : "text-muted-foreground")}>
+              {counts[filter.key].toLocaleString("fa-IR")}
+            </span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+async function RequestList({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   await connection();
   const physician = await currentPhysician();
   if (!physician) {
     redirect("/");
   }
 
-  const requests = await prisma.serviceRequest.findMany({
+  const allRequests = await prisma.serviceRequest.findMany({
     where: { service: { physicianProfileId: physician.id } },
     orderBy: { createdAt: "desc" },
     select: {
@@ -49,14 +96,23 @@ async function RequestList() {
     },
   });
 
+  const active = parseFilter((await searchParams).status);
+  const counts = Object.fromEntries(
+    FILTERS.map((filter) => [filter.key, allRequests.filter((request) => matches(filter.key, request.status)).length]),
+  ) as Record<FilterKey, number>;
+  const requests = allRequests.filter((request) => matches(active, request.status));
+
   return (
     <SiteShell className="flex flex-col gap-6">
       <PageHeader
         title="درخواست‌های رزرو"
         lede="درخواست‌های بیماران برای خدمات شما."
       />
+      {allRequests.length > 0 ? <FilterTabs active={active} counts={counts} /> : null}
 
-      {requests.length === 0 ? (
+      {allRequests.length > 0 && requests.length === 0 ? (
+        <EmptyState>در این دسته درخواستی نیست.</EmptyState>
+      ) : requests.length === 0 ? (
         <EmptyState
           action={
             <Button asChild variant="outline">
@@ -101,9 +157,8 @@ async function RequestList() {
                         ) ?? request.bookingWindow.day.date,
                       )}
                       {"، "}
-                      <span dir="ltr" lang="en">
-                        {formatFaClock(request.bookingWindow.startTime)} تا{" "}
-                        {formatFaClock(request.bookingWindow.endTime)}
+                      <span className="tabular">
+                        {formatFaClock(request.bookingWindow.startTime)} تا {formatFaClock(request.bookingWindow.endTime)}
                       </span>
                     </p>
                   ) : null}
@@ -137,10 +192,10 @@ async function RequestList() {
   );
 }
 
-export default function RequestsPage() {
+export default function RequestsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   return (
     <Suspense fallback={<SiteLoading label="در حال بارگذاری درخواست‌ها…" />}>
-      <RequestList />
+      <RequestList searchParams={searchParams} />
     </Suspense>
   );
 }
