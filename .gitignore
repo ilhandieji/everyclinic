@@ -61,3 +61,4 @@ AGENTS.md
 skills-lock.json
 .codegraph/
 .cursor/
+.playwright-mcp/
