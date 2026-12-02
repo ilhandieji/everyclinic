@@ -53,3 +53,11 @@ next-env.d.ts
 
 # jetbrains idea
 .idea
+# local AI tooling (kept on disk, not published)
+CLAUDE.md
+AGENTS.md
+.codex/
+.mcp.json
+skills-lock.json
+.codegraph/
+.cursor/

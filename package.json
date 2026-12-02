@@ -1,5 +1,5 @@
 {
-  "name": "store",
+  "name": "everyclinic",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -47,10 +47,5 @@
     "tsx": "^4.23.15",
     "typescript": "6.0.3"
   },
-  "packageManager": "pnpm@12.11.2",
-  "intent": {
-    "skills": [
-      "*"
-    ]
-  }
+  "packageManager": "pnpm@12.11.2"
 }

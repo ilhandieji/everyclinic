@@ -11,8 +11,8 @@ import { defaultLandingSections } from "../src/lib/validators/site-settings";
 
 const PHYSICIAN_EMAIL = "doctor@example.test";
 const PHYSICIAN_USERNAME = "doctor-demo";
-const PHYSICIAN_NAME = "ایلحان دیه جی";
-const PHYSICIAN_DISPLAY_NAME = "دکتر ایلحان دیه جی";
+const PHYSICIAN_NAME = "آرش نمونه";
+const PHYSICIAN_DISPLAY_NAME = "دکتر آرش نمونه";
 const DEFAULT_PASSWORD = "local-demo";
 const PROFILE_BIO =
   "روانپزشک و متخصص مغز و اعصاب. ویزیت بزرگسال برای مرور خواب، خلق، تمرکز و نشانه‌های عصبی. این معرفی نمونهٔ محلی است و به پزشک واقعی اشاره ندارد.";

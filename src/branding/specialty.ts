@@ -4,7 +4,7 @@
 
 export const specialty = {
   key: "psychiatry",
-  clinicName: "مطب دکتر ایلحان دیه جی",
+  clinicName: "مطب دکتر آرش نمونه",
   tagline: "روانپزشکی و مغز و اعصاب",
   specialtyTitle: "روانپزشک و متخصص مغز و اعصاب",
   heroTitle: "آرامشِ ذهن، با همراهیِ یک متخصص",
