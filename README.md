@@ -8,7 +8,6 @@
 
 **سکوی فارسی و راست‌به‌چپ برای مطب پزشک: سایت عمومی، درخواست رزرو، پرونده‌ی درمان و پیام‌رسانی.**
 
-[![CI](https://github.com/ilhandieji/everyclinic/actions/workflows/ci.yml/badge.svg)](https://github.com/ilhandieji/everyclinic/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-19-149eca?logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
@@ -60,7 +59,7 @@ The whole interface is Persian with a right-to-left layout, uses the Tehran time
 | Auth | NextAuth v4 credentials, JWT backed by a revocable `Session` row |
 | UI | Tailwind CSS 4, shadcn/ui on Radix, Lucide icons, Framer Motion (respects `prefers-reduced-motion`) |
 | Fonts | Vazirmatn (Persian), Inter (Latin), Markazi Text (display) |
-| Tooling | ESLint (with import-boundary rules), `node:test` via `tsx`, Docker Compose, GitHub Actions |
+| Tooling | ESLint (with import-boundary rules), `node:test` via `tsx`, Docker Compose |
 
 ### Architecture
 
@@ -188,7 +187,7 @@ pnpm test
 pnpm build
 ```
 
-The unit tests (`tests/`) cover pricing, request eligibility, booking windows and availability, schedule math, Tehran time conversion, rate limiting, upload sniffing and stream limits, validators and the action error wrapper. CI runs all four checks on every push.
+The unit tests (`tests/`) cover pricing, request eligibility, booking windows and availability, schedule math, Tehran time conversion, rate limiting, upload sniffing and stream limits, validators and the action error wrapper.
 
 ### Project structure
 
@@ -253,7 +252,7 @@ EveryClinic یک مطب آنلاین کامل برای یک پزشک است. ب�
 | احراز هویت | NextAuth v4 (credentials)، JWT متکی به ردیف قابل‌باطل‌شدن `Session` |
 | رابط کاربری | Tailwind CSS 4، shadcn/ui روی Radix، آیکون Lucide، Framer Motion با رعایت `prefers-reduced-motion` |
 | فونت | Vazirmatn (فارسی)، Inter (لاتین)، Markazi Text (تیتر) |
-| ابزار | ESLint با قواعد مرز import، تست با `node:test` و `tsx`، Docker Compose، GitHub Actions |
+| ابزار | ESLint با قواعد مرز import، تست با `node:test` و `tsx`، Docker Compose |
 
 ### معماری
 
